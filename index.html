@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Wolfspfad</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: der Wald füllt den ganzen Bildschirm; darüber liegt eine dünne HUD-Schicht, Gespräche öffnen sich als Tafel in der Mitte. */
+:root{
+  --himmel:#bfdcea; --tanne:#1d4636; --tanne-2:#2f6650; --moos:#6f9a4d; --rinde:#5a4332;
+  --bernstein:#f2b33d; --bernstein-tief:#c98510; --papier:#f7f9f1; --papier-2:#e9efe0; --tinte:#18301f;
+  --leise:#56705f; --gut:#2e8b57; --falsch:#c2452d; --linie:#cfdac6;
+  --f-display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --f-text:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{background:var(--himmel);color:var(--tinte);font-family:var(--f-text);font-size:16px;line-height:1.5;overflow:hidden;position:relative}
+#welt{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:var(--himmel)}
+.hud{position:absolute;inset:0;pointer-events:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
+.hud > *{pointer-events:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--bernstein);outline-offset:2px}
+
+.leiste{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.marke{background:var(--tanne);color:var(--papier);border-radius:14px;padding:6px 14px 7px;display:flex;gap:12px;align-items:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.marke b{font-family:var(--f-display);font-size:1.25rem;letter-spacing:.01em;line-height:1}
+.marke .stand{font-size:.85rem;font-weight:700;line-height:1.2}
+.marke .stand span{color:var(--bernstein)}
+.knoepfe{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.k{background:var(--papier);border:0;border-radius:12px;padding:8px 12px;font-weight:800;font-size:.85rem;box-shadow:0 3px 0 rgba(0,0,0,.25);color:var(--tanne)}
+.k:hover{background:#fff}
+.k:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+
+#ansprechen{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--bernstein);color:#2b1c00;border:0;border-radius:999px;padding:12px 22px;font-family:var(--f-display);font-size:1.15rem;font-weight:700;box-shadow:0 4px 0 var(--bernstein-tief);white-space:nowrap}
+#karte{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:124px;height:124px;border-radius:16px;background:rgba(29,70,54,.82);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#knueppel{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;background:rgba(247,249,241,.35);border:3px solid rgba(247,249,241,.8);touch-action:none}
+#knueppel i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:var(--papier);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#zettel{position:absolute;left:50%;top:70px;transform:translateX(-50%);max-width:min(480px,calc(100% - 32px));background:var(--papier);border-radius:14px;padding:10px 16px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.2);border-left:8px solid var(--bernstein);text-align:left}
+
+#vorhang{position:absolute;inset:0;background:rgba(18,40,30,.55);display:flex;align-items:center;justify-content:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.tafel{background:var(--papier);width:100%;max-width:720px;max-height:100%;border-radius:22px;display:flex;flex-direction:column;box-shadow:0 8px 0 rgba(0,0,0,.25);overflow:hidden}
+.tafel header{background:var(--tanne);color:var(--papier);padding:12px 16px;display:flex;gap:12px;align-items:center}
+.tafel header .bild{width:48px;height:48px;border-radius:50%;background:var(--papier);display:grid;place-items:center;font-size:1.8rem;flex:none}
+.tafel header h2{font-family:var(--f-display);font-size:1.35rem;margin:0;line-height:1.1;text-wrap:balance}
+.tafel header p{margin:0;font-size:.85rem;opacity:.85}
+.tafel header .zu{margin-left:auto;background:transparent;border:2px solid rgba(247,249,241,.6);color:var(--papier);border-radius:10px;padding:4px 10px;font-weight:800;flex:none}
+.inhalt{padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;min-width:0}
+.inhalt h3{font-family:var(--f-display);font-size:1.25rem;margin:0;line-height:1.2;text-wrap:balance}
+.inhalt p{margin:0;max-width:62ch}
+.inhalt ul,.inhalt ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px;max-width:62ch}
+.rede{background:var(--papier-2);border-radius:4px 16px 16px 16px;padding:12px 14px}
+.merke{border-left:6px solid var(--bernstein);background:#fff6df;padding:10px 12px;border-radius:0 12px 12px 0;font-weight:700}
+.fluss{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:800}
+.fluss span{background:var(--tanne-2);color:#fff;border-radius:999px;padding:3px 12px}
+.fluss em{font-style:normal;color:var(--leise)}
+.rahmen{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border:1px solid var(--linie);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--papier-2);font-weight:800}
+.wahl{display:flex;flex-direction:column;gap:8px}
+.gross{background:#fff;border:2px solid var(--linie);border-radius:14px;padding:12px 14px;text-align:left;font-weight:700;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.gross:hover{border-color:var(--tanne-2)}
+.gross small{font-weight:700;color:var(--leise);white-space:nowrap}
+.gross.haupt{background:var(--bernstein);border-color:var(--bernstein-tief);color:#2b1c00}
+.gross.an{border-color:var(--tanne);background:#e2f1e6}
+.fuss{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.b{background:var(--tanne);color:var(--papier);border:0;border-radius:12px;padding:10px 18px;font-weight:800}
+.b.zwei{background:transparent;color:var(--tanne);border:2px solid var(--tanne)}
+.b:disabled{opacity:.45;cursor:default}
+.afb{display:inline-block;align-self:flex-start;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 10px;background:var(--papier-2);color:var(--tanne)}
+.afb.s2{background:#dcebf6;color:#1f4b6b}.afb.s3{background:#f6e2d8;color:#8a3415}
+.frage{font-weight:800;font-size:1.08rem;max-width:60ch}
+textarea,input[type=text]{font:inherit;width:100%;box-sizing:border-box;border:2px solid var(--linie);border-radius:12px;padding:10px 12px;background:#fff;color:var(--tinte)}
+textarea{min-height:110px;resize:vertical}
+.zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--linie);padding-bottom:8px}
+.zeile > span{flex:1 1 220px;min-width:0;font-weight:700}
+.zeile .ks{display:flex;gap:4px;flex-wrap:wrap}
+.zeile .ks button,.pf{background:#fff;border:2px solid var(--linie);border-radius:10px;padding:5px 10px;font-weight:800;font-size:.85rem}
+.zeile .ks button.an{background:var(--tanne);color:#fff;border-color:var(--tanne)}
+.reihe{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid var(--linie);border-radius:12px;padding:6px 8px 6px 12px}
+.reihe span{flex:1;min-width:0;font-weight:700}
+.reihe b{font-family:var(--f-display);color:var(--leise);width:1.2em}
+.urteil{border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.urteil.ja{background:#e0f2e6;border:2px solid var(--gut)}
+.urteil.halb{background:#fff6df;border:2px solid var(--bernstein-tief)}
+.urteil.nein{background:#fbe6df;border:2px solid var(--falsch)}
+.urteil strong{font-family:var(--f-display);font-size:1.1rem}
+.urteil ul{list-style:none;padding:0}
+.balken{height:12px;background:var(--papier-2);border-radius:999px;overflow:hidden}
+.balken i{display:block;height:100%;background:var(--moos);border-radius:999px}
+.liste{display:flex;flex-direction:column;gap:6px}
+.auf{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--linie);border-radius:12px;padding:8px 12px;text-align:left;font-weight:700}
+.auf span.t{flex:1;min-width:0}
+.auf .p{font-weight:800;color:var(--leise);white-space:nowrap;font-variant-numeric:tabular-nums}
+.auf.fertig{border-color:var(--gut)}
+.klein{font-size:.88rem;color:var(--leise)}
+.gross-zahl{font-family:var(--f-display);font-size:2.6rem;line-height:1;color:var(--tanne)}
+.spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.spalten > div{background:#fff;border:2px solid var(--linie);border-radius:12px;padding:10px}
+.fig{background:#fff;border:2px solid var(--linie);border-radius:14px;padding:6px}
+.fig svg{display:block;width:100%;max-width:540px;height:auto;margin:0 auto}
+.fig .kn{fill:#ddd6c3;stroke:#2d2d28;stroke-width:1.5;stroke-linejoin:round}
+.fig .du{fill:#8f8974}
+.fig .z{fill:var(--c,#fffdf4);stroke:#2d2d28;stroke-width:1.2;stroke-linejoin:round}
+.fig .lo{fill:none;stroke:#2d2d28;stroke-linecap:round}
+.fig .ln{fill:none;stroke:var(--c,#fffdf4);stroke-linecap:round}
+.fig .nb{fill:none;stroke:#cfc8b4;stroke-linecap:round}
+.fig .deko{fill:none;stroke:#2d2d28;stroke-width:1;opacity:.45;pointer-events:none}
+.fig .hit{fill:transparent;stroke:transparent;pointer-events:all}
+.fig text{font:800 15px var(--f-text);fill:var(--tinte)}
+.fig.mal .rg{cursor:pointer}
+.fig.mal .rg:hover .z{stroke-width:2.4}
+.zwei-fig{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.pal,.leg{display:flex;flex-wrap:wrap;gap:6px}
+.pal button,.leg span{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--linie);border-radius:10px;padding:5px 10px;font-weight:800;font-size:.88rem}
+.pal button.an{border-color:var(--tinte);box-shadow:0 0 0 2px var(--tinte)}
+.pal i,.leg i{width:16px;height:16px;border-radius:5px;border:1.5px solid #2d2d28;flex:none}
+kbd{background:#fff;border:2px solid var(--linie);border-bottom-width:4px;border-radius:7px;padding:0 6px;font:800 .85rem var(--f-text)}
+@media (max-width:520px){ .marke b{font-size:1.05rem} .k{padding:7px 9px;font-size:.78rem} #karte{width:96px;height:96px} #zettel{top:104px} }
+@media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+</style>
+
+<canvas id="welt" aria-label="Wald, durch den du als Wolf läufst"></canvas>
+<div class="hud">
+  <div class="leiste">
+    <div class="marke"><b>Wolfspfad</b><div class="stand"><span id="pfoten">0</span> Pfoten<br><span id="rang">Welpe</span></div></div>
+    <div class="knoepfe">
+      <button class="k" id="k-ansicht" type="button">Ansicht: Verfolger</button>
+      <button class="k" id="k-heulen" type="button">Heulen</button>
+      <button class="k" id="k-stationen" type="button">Stationen</button>
+      <button class="k" id="k-hilfe" type="button">Hilfe</button>
+    </div>
+  </div>
+  <div id="zettel" hidden></div>
+  <div id="knueppel" hidden><i></i></div>
+  <canvas id="karte" width="248" height="248" aria-hidden="true"></canvas>
+  <button id="ansprechen" type="button" hidden></button>
+</div>
+<div id="vorhang" hidden><div class="tafel" role="dialog" aria-modal="true"><header id="t-kopf"></header><div class="inhalt" id="t-inhalt"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script id="logik">
+/* ---------- Inhalte: aus den Heft- und Arbeitsblattseiten ---------- */
+var NPCS=[
+ {id:'asra',name:'Asra',art:'Leitwölfin',ort:'Rudelfelsen',thema:'Wölfe leben im Rudel',bild:'🐺',pos:[0,-14],farbe:'#8d9199',
+  gruss:'Da bist du ja, Jungwolf. Wer zum Rudel gehören will, muss den Wald kennen – und sich selbst. Frag mich aus, übe mit mir, und wenn du bei allen Tieren warst, wartet hier die Rudelprüfung.',
+  frage:{q:'Was denkst du: Wer gehört zu einem Wolfsrudel?',o:['Viele fremde Wölfe, die sich zufällig treffen','Eine Familie: Eltern und ihre Jungen','Nur die stärksten Männchen'],r:'Merk dir deine Vermutung. Gleich siehst du, ob sie stimmt.'},
+  karten:[
+   {t:'Das Rudel ist eine Familie',h:'<p>Ein Rudel besteht aus einem <b>Elternpaar und seinen Jungtieren</b>. Im Durchschnitt sind das <b>4 bis 8 Tiere</b>: die Eltern, die neugeborenen Welpen und deren ein- bis zweijährige Geschwister.</p><p>Jedes Rudel braucht ein großes <b>Revier</b>. In Deutschland ist ein Wolfsrevier <b>250 bis 350 Quadratkilometer</b> groß – je nachdem, wie viel Beute es gibt.</p><div class="merke">Rudel = Familie. Nicht die Stärksten bestimmen, sondern die Eltern.</div>'},
+   {t:'So verständigen wir uns',h:'<p>Wölfe haben eine hochentwickelte <b>Körpersprache</b>: Wir zeigen mit der <b>Körperhaltung</b> und dem <b>Gesichtsausdruck</b>, was wir meinen.</p><p>Dazu kommen <b>Laute</b>: Knurren, Winseln und Heulen. Jeder Wolf hat beim Heulen seinen eigenen „Ruf“.</p><table><tr><th>Heulen …</th></tr><tr><td>stärkt den Zusammenhalt im Rudel</td></tr><tr><td>markiert das Revier</td></tr><tr><td>hilft bei der Partnersuche</td></tr></table>'},
+   {t:'Jagen – nur gemeinsam',h:'<p>Unsere liebste Beute sind <b>Hirsche, Rehe und Wildschweine</b>. Kleinere Tiere wie Hasen, Mäuse und Vögel fressen wir auch, im Sommer sogar Obst und Beeren, gelegentlich Aas.</p><p>Wir jagen <b>im Rudel</b> und arbeiten eng zusammen. Ein Wolf allein könnte große oder wehrhafte Tiere kaum erbeuten. Meist erwischen wir <b>kranke, schwache, alte oder junge</b> Tiere.</p><div class="merke">Ein erwachsener Wolf braucht etwa 3 kg Fleisch am Tag.</div>'},
+   {t:'Welpen großziehen',h:'<div class="fluss"><span>Paarung im Februar</span><em>→</em><span>2 Monate Tragzeit</span><em>→</em><span>Geburt Ende April / Anfang Mai</span></div><p>Meist kommen <b>4 bis 6 Welpen</b> zur Welt. In den ersten Wochen bleibt die Mutter mit ihnen im Versteck, die anderen jagen. Später zieht die Kinderstube an einen gut versteckten Treffplatz um, oft bleibt ein Aufpasser in der Nähe.</p><p><b>Alle Rudelmitglieder</b> erziehen die Welpen mit. Mit etwa einem halben Jahr wissen sie, was sie fressen dürfen, wie man sich auf der Jagd verhält und wie man sich mit Gesten und Heulen verständigt.</p>'},
+   {t:'Der Abschied',h:'<p>Mit <b>ein bis zwei Jahren</b> verlassen die Jungtiere das Rudel und gehen auf Wanderschaft. Sie suchen ein <b>neues Revier</b> und gründen ein <b>eigenes Rudel</b>.</p><p>Manche Jungwölfe wandern dabei über <b>1000 Kilometer</b> weit.</p>'}
+  ]},
+ {id:'bruno',name:'Bruno',art:'Hofhund',ort:'Waldhof',thema:'Der Hund – Abstammung, Körperbau, Hundesprache',bild:'🐶',pos:[72,42],farbe:'#a9713f',
+  gruss:'Wuff! Ein Wolf auf meinem Hof! Keine Sorge, wir sind verwandt. Soll ich dir zeigen, was wir gemeinsam haben?',
+  frage:{q:'Was glaubst du: Von welchem Wildtier stammt der Hund ab?',o:['Vom Fuchs','Vom Wolf','Vom Bären'],r:'Schau mich genau an – und dann dich selbst.'},
+  karten:[
+   {t:'Der Hund stammt vom Wolf ab',h:'<p>Das erkennst du an vielen gemeinsamen Merkmalen:</p><table><tr><th>Merkmal</th><th>Hund und Wolf</th></tr><tr><td>Gebiss</td><td>Raubtiergebiss</td></tr><tr><td>Sinne</td><td>Gehör und Geruchssinn sehr gut</td></tr><tr><td>Körperbau</td><td>Zehengänger</td></tr><tr><td>Verständigung</td><td>durch Körpersprache</td></tr><tr><td>Fortpflanzung</td><td>Paarung, die Welpen werden gesäugt</td></tr><tr><td>Körpertemperatur</td><td>gleichwarm, etwa 38 °C</td></tr></table>'},
+   {t:'Gebaut zum Laufen',h:'{{fig:skelett}}<p>Mein Skelett von vorn nach hinten: <b>Schädel</b>, <b>Wirbelsäule</b>, <b>Schulterblatt</b>, <b>Becken</b>. Am Hinterbein folgen von oben nach unten:</p><div class="fluss"><span>Oberschenkelknochen</span><em>→</em><span>Unterschenkelknochen</span><em>→</em><span>Mittelfußknochen</span><em>→</em><span>Zehenknochen</span></div><p>Typisch für ein <b>Lauftier</b> sind: <b>lange Beine</b>, ein schlanker Körper, das Auftreten nur mit den Zehen (<b>Zehengänger</b>) und <b>feststehende Krallen</b>, die beim Rennen Halt geben wie Spikes.</p><div class="merke">Achtung: Bei „Körpermerkmale eines Lauftiers“ sind nicht die Knochennamen gefragt, sondern diese Besonderheiten.</div>'},
+   {t:'Nase und Ohren',h:'<p>Mein <b>Geruchssinn</b> und mein <b>Gehör</b> sind sehr gut ausgebildet. Mit der Nase verfolge ich Spuren und erkenne andere Tiere am Geruch – auch dann, wenn sie längst weg sind.</p><p>Deshalb arbeiten Hunde zum Beispiel als Spürhunde.</p>'},
+   {t:'Die Sprache der Hunde',h:'<div class="rahmen"><table><tr><th>Verhalten</th><th>Was sagt der Hund?</th></tr><tr><td>Schwanz gerade abgestreckt, Rückenfell gesträubt, Zähne gebleckt, Knurren</td><td>„Geh weg, sonst beiße ich!“ (Drohen)</td></tr><tr><td>Legt sich auf den Rücken, zeigt die Bauchseite</td><td>„Ich unterwerfe mich!“</td></tr><tr><td>Schwanz hängt locker herab, Schnauze leicht geöffnet</td><td>„Ich bin ganz locker!“</td></tr><tr><td>Wedelt mit dem Schwanz und schnuppert</td><td>„Ich freue mich!“</td></tr><tr><td>Ohren angelegt, Schwanz eingeklemmt</td><td>„Ich habe Angst!“</td></tr></table></div>'}
+  ]},
+ {id:'mia',name:'Mia',art:'Katze',ort:'Holzstapel',thema:'Wie jagen Katze und Hund?',bild:'🐱',pos:[-66,46],farbe:'#d98a3a',
+  gruss:'Pssst. Du trampelst wie ein Wildschwein. So fängt man keine Maus. Soll ich dir zeigen, wie eine Katze jagt?',
+  frage:{q:'Was denkst du: Wie fängt eine Katze eine Maus?',o:['Sie rennt hinterher, bis die Maus müde ist','Sie schleicht sich an und springt','Sie wartet, bis die Maus zu ihr kommt'],r:'Beobachte mich gleich ganz genau.'},
+  karten:[
+   {t:'Vier Jäger-Wörter',h:'<table><tr><th>Wer jagt?</th><th>Wie wird gejagt?</th></tr><tr><td><b>Einzeljäger</b>: jagt allein</td><td><b>Schleichjäger</b>: schleicht sich an und erlegt die Beute im Sprung</td></tr><tr><td><b>Rudeljäger</b>: jagt gemeinsam mit Artgenossen</td><td><b>Hetzjäger</b>: hetzt die Beute, bis sie müde ist, und stellt sie dann</td></tr></table>'},
+   {t:'Die Katze: leise Einzeljägerin',h:'<ul><li>Ich jage <b>allein</b> und <b>schleiche</b> mich an.</li><li>Ich jage in der <b>Dämmerung oder nachts</b>.</li><li>Mein <b>Gehör</b> und meine <b>Augen</b> sind besonders gut.</li><li>Ich kann meine <b>Krallen einziehen</b>. So laufe ich geräuschlos, und die Krallen bleiben scharf.</li></ul>'},
+   {t:'Beutefang in sechs Schritten',h:'<ol><li><b>Anschleichen</b>: Maus entdeckt, geduckt heranschleichen.</li><li><b>Lauern</b>: kurz vor der Maus anhalten, Kopf flach, Ohren nach vorn, Schwanzspitze zuckt.</li><li><b>Absprung vorbereiten</b>: Hinterbeine schieben sich zurück.</li><li><b>Sprung</b>: mit ausgefahrenen Krallen flach auf die Beute zu.</li><li><b>Greifen</b>: Maus mit den Vordertatzen packen und zu Boden drücken.</li><li><b>Zubeißen</b>: mit den Zähnen packen, festhalten, wegtragen.</li></ol>'},
+   {t:'Katze und Hund im Vergleich',h:'<div class="rahmen"><table><tr><th>Eigenschaft</th><th>Katze</th><th>Hund</th></tr><tr><td>Jagdart</td><td>Einzeljäger</td><td>Rudeljäger</td></tr><tr><td>Jagdweise</td><td>Schleichjäger</td><td>Hetzjäger</td></tr><tr><td>Jagdzeit</td><td>Dämmerung, nachts</td><td>tagsüber</td></tr><tr><td>Wichtigste Sinne</td><td>Gehör, Sehsinn</td><td>Geruchssinn</td></tr><tr><td>Fortbewegung</td><td>Zehengänger</td><td>Zehengänger</td></tr><tr><td>Krallen</td><td>einziehbar</td><td>feststehend</td></tr><tr><td>Gebiss</td><td>Raubtiergebiss</td><td>Raubtiergebiss</td></tr></table></div>'}
+  ]},
+ {id:'berta',name:'Berta',art:'Kuh',ort:'Waldweide',thema:'Das Hausrind – Wiederkäuen und Verdauung',bild:'🐮',pos:[-76,-60],farbe:'#f1efe9',
+  gruss:'Muuh. Stör mich nicht beim Kauen … ach, ein Jungwolf, der etwas lernen will? Dann setz dich. Gras verdauen ist nämlich eine Kunst.',
+  frage:{q:'Was meinst du: Wie viele Mägen hat ein Rind?',o:['Einen','Zwei','Vier'],r:'Zähl gleich mit, wenn ich dir den Weg des Grases zeige.'},
+  karten:[
+   {t:'Das Hausrind – unser wichtigstes Nutztier',h:'<p>Das Hausrind stammt vom <b>Auerochsen (Ur)</b> ab. Es ernährt sich <b>rein pflanzlich</b>, vor allem von Gras und Heu.</p><p>Das Problem: <b>Gras ist sehr schwer verdaulich</b>, weil die Zellwände der Pflanzen so fest sind. Deshalb ist der Körper des Rindes ganz besonders an diese Nahrung angepasst.</p>'},
+   {t:'Der Weg der Nahrung',h:'<p>Das Rind erfasst Grasbüschel mit der langen Zunge, reißt sie ab und schluckt sie fast ungekaut.</p><div class="fluss"><span>Speiseröhre</span><em>→</em><span>Pansen</span><em>→</em><span>Netzmagen</span><em>→</em><span>zurück ins Maul: Wiederkäuen</span><em>→</em><span>Blättermagen</span><em>→</em><span>Labmagen</span><em>→</em><span>Darm</span></div><p>In der Ruhezeit wird die Nahrung wieder hochgewürgt und noch einmal gründlich gekaut. Daher kommt der Name <b>Wiederkäuer</b>.</p>'},
+   {t:'Vier Mägen, vier Aufgaben',h:'{{fig:magen}}<table><tr><th>Magen</th><th>Aufgabe</th></tr><tr><td>Pansen</td><td>Millionen von Bakterien zersetzen das Gras</td></tr><tr><td>Netzmagen</td><td>formt das Gras zu Nahrungsballen, die hochgewürgt werden</td></tr><tr><td>Blättermagen</td><td>entzieht dem Nahrungsbrei Wasser</td></tr><tr><td>Labmagen</td><td>gibt Verdauungssäfte ab – hier wird richtig verdaut</td></tr></table>'},
+   {t:'Vier Anpassungen an die Grasnahrung',h:'<ol><li><b>Pansen mit Bakterien</b>: Sie zerlegen die festen Zellwände im Gras.</li><li><b>Wiederkäuen</b>: Der Grasbrei wird mehrfach hochgewürgt und erneut gründlich gekaut.</li><li><b>Pflanzenfressergebiss</b>: Breite Backenzähne mit harten Kauleisten zermahlen die Nahrung.</li><li><b>Etwa 50 m langer Dünndarm</b> für die weitere Verdauung.</li></ol>'}
+  ]},
+ {id:'uhu',name:'Professor Uhu',art:'Uhu',ort:'Eulenbaum',thema:'Verschiedene Gebisse',bild:'🦉',pos:[72,-70],farbe:'#8a6a45',
+  gruss:'Schuhu. Zeig mir deine Zähne, und ich sage dir, was du frisst. Soll ich dir verraten, wie das geht?',
+  frage:{q:'Was glaubst du: Woran erkennt man an einem Schädel am besten, was das Tier gefressen hat?',o:['An der Größe des Schädels','An den Zähnen','An den Augenhöhlen'],r:'Dann schauen wir uns zwei Gebisse genau an.'},
+  karten:[
+   {t:'Drei Zahnarten',h:'<p>In jedem Säugetiergebiss gibt es von vorn nach hinten:</p><div class="fluss"><span>Schneidezähne</span><em>→</em><span>Eckzähne</span><em>→</em><span>Backenzähne</span></div><p>Wie diese Zähne aussehen, hängt davon ab, was das Tier frisst. Hier siehst du sie im Gebiss eines Hundes:</p>{{fig:hund}}'},
+   {t:'Das Raubtiergebiss (Fleischfresser)',h:'<p>So ein Gebiss haben <b>Hund, Wolf und Katze</b>.</p>{{fig:hund}}<table><tr><th>Zähne</th><th>Aufgabe</th></tr><tr><td>Schneidezähne</td><td>klein – Fleischreste vom Knochen abzupfen</td></tr><tr><td>Eckzähne = <b>Fangzähne</b></td><td>lang und spitz – Beute festhalten und töten</td></tr><tr><td><b>Reißzähne</b> (besonders große Backenzähne)</td><td>scharfkantig – Fleisch zerschneiden, Knochen zerbrechen</td></tr><tr><td>übrige Backenzähne</td><td>Nahrung zerkleinern</td></tr></table>'},
+   {t:'Das Pflanzenfressergebiss',h:'<p>So ein Gebiss hat das <b>Rind</b>.</p>{{fig:rind}}<ul><li><b>Backenzähne</b>: breit, mit harten Kauleisten – sie <b>zermahlen</b> das Gras gründlich.</li><li><b>Schneidezähne</b>: nur im Unterkiefer – sie helfen, das Gras abzurupfen. Oben sitzt vorn statt Zähnen eine harte Kauplatte.</li><li><b>Eckzähne</b>: nur im Unterkiefer. Sie sehen aus wie Schneidezähne und stehen direkt dahinter.</li><li><b>Keine Fangzähne, keine Reißzähne</b>: Gras muss man nicht festhalten oder zerschneiden.</li></ul>'},
+   {t:'Am Gebiss erkennst du die Nahrung',h:'{{pic:ab}}<table><tr><th></th><th>Fleischfresser</th><th>Pflanzenfresser</th></tr><tr><td>Eckzähne</td><td>lange, spitze Fangzähne</td><td>keine Fangzähne</td></tr><tr><td>Backenzähne</td><td>spitz und scharfkantig, Reißzähne</td><td>breit, mit Kauleisten</td></tr><tr><td>Die Zähne …</td><td>halten fest, schneiden, brechen</td><td>rupfen ab, zermahlen</td></tr></table><div class="merke">Für „Begründe“-Aufgaben: erst das Merkmal nennen (wie sieht der Zahn aus?), dann die Aufgabe (wozu passt das?).</div>'}
+  ]}
+];
+
+var AFB={1:'Wissen',2:'Anwenden',3:'Knobeln'};
+/* Bereiche der Schemazeichnungen, in der Reihenfolge der Zeichnung */
+var FIG_REG={
+ hund:['Schneidezähne oben','Schneidezähne unten','Eckzahn oben','Eckzahn unten','vordere Backenzähne oben','vordere Backenzähne unten','Reißzahn oben','Reißzahn unten','hintere Backenzähne oben','hintere Backenzähne unten'],
+ rind:['Schneidezähne unten','Eckzahn unten','Backenzähne oben','Backenzähne unten'],
+ magen:['Röhre von oben','großer Sack links','Kugel mit Netzmuster','Kugel mit Blättern','länglicher Magen unten','Schlauch nach links'],
+ skelett:['Knochen am Kopf','lange Knochenkette am Rücken','flacher Knochen an der Schulter','Knochen an der Hüfte','oberster Knochen am Hinterbein','zweiter Knochen am Hinterbein','dritter Knochen am Hinterbein','unterste Knochen am Hinterbein']
+};
+var TASKS=[
+ /* Asra */
+ {id:'a1',npc:'asra',afb:1,type:'mc',q:'Wie viele Tiere leben durchschnittlich in einem Wolfsrudel?',o:['2 bis 3','4 bis 8','15 bis 20','über 50'],a:1,hint:'Denk an eine Familie: Eltern, Welpen und ältere Geschwister.'},
+ {id:'a2',npc:'asra',afb:1,type:'short',q:'Mit welchem Laut markieren Wölfe ihr Revier und stärken den Zusammenhalt im Rudel? (ein Wort)',acc:['heulen','geheul','heult'],sol:'Heulen',hint:'Man hört es nachts kilometerweit.'},
+ {id:'a3',npc:'asra',afb:1,type:'mc',q:'Wann kommen Wolfswelpen zur Welt?',o:['Im Februar','Ende April / Anfang Mai','Im August','Im Dezember'],a:1,hint:'Paarung im Februar, dann zwei Monate Tragzeit. Rechne nach.'},
+ {id:'a4',npc:'asra',afb:2,type:'sort',q:'Stimmt das? Entscheide bei jeder Aussage.',cats:['Stimmt','Stimmt nicht'],items:[['Ein Rudel ist eine Familie aus Eltern und Jungtieren.',0],['Wölfe erbeuten meistens die stärksten Tiere einer Herde.',1],['Alle Rudelmitglieder helfen, die Welpen zu erziehen.',0],['Jungwölfe bleiben ihr ganzes Leben im Rudel der Eltern.',1],['Ein erwachsener Wolf braucht etwa 3 kg Fleisch am Tag.',0],['Wölfe verständigen sich nur durch Heulen.',1]],hint:'Zwei Tipps: Welche Beute ist am leichtesten zu fangen? Und was passiert mit ein bis zwei Jahren?'},
+ {id:'a5',npc:'asra',afb:2,type:'order',q:'Bringe das erste Lebensjahr eines Wolfswelpen in die richtige Reihenfolge.',items:['Die Eltern paaren sich im Februar.','Zwei Monate Tragzeit.','Ende April / Anfang Mai werden die Welpen geboren.','Die Mutter bleibt mit den Welpen im Versteck.','Die Welpen ziehen zum versteckten Treffplatz um.','Mit einem halben Jahr kennen die Welpen die Regeln der Jagd.'],hint:'Beginne mit dem, was vor der Geburt passiert.'},
+ {id:'a6',npc:'asra',afb:2,type:'open',q:'Beschreibe, wie sich Wölfe untereinander verständigen.',c:[
+   {l:'Körpersprache / Körperhaltung',h:'Wie zeigt ein Wolf etwas, ohne einen Ton zu machen?',any:['koerpersprache','koerperhaltung','haltung','gesten']},
+   {l:'Gesichtsausdruck',h:'Schau einem Wolf ins Gesicht: Was verrät es?',any:['gesichtsausdruck','gesicht','mimik']},
+   {l:'Laute: Knurren, Winseln, Heulen',h:'Welche Laute geben Wölfe von sich?',any:['heulen','knurren','winseln','laute','geheul','heult','knurrt']}],
+  model:'Wölfe verständigen sich durch Körpersprache, also durch ihre Körperhaltung und ihren Gesichtsausdruck. Außerdem nutzen sie Laute wie Knurren, Winseln und Heulen.'},
+ {id:'a8',npc:'asra',afb:2,type:'open',q:'Mit ein bis zwei Jahren verlassen Jungwölfe ihre Familie. Erkläre, was sie dann vorhaben.',c:[
+   {l:'ein eigenes Revier suchen',h:'Wo soll der Jungwolf später leben und jagen?',any:['revier','gebiet']},
+   {l:'ein eigenes Rudel gründen',h:'Allein bleibt ein Wolf nicht lange. Was baut er sich auf?',any:['rudel','familie','partner','paaren']}],
+  model:'Die Jungwölfe gehen auf Wanderschaft, um ein neues Revier zu suchen und dort ein eigenes Rudel zu gründen.'},
+ {id:'a7',npc:'asra',afb:3,type:'open',q:'Ein einzelner Wolf trifft auf einen großen Hirsch. Begründe, warum Wölfe solche Beute im Rudel jagen.',need:3,c:[
+   {l:'Die Beute ist groß oder wehrhaft',h:'Wie ist ein Hirsch oder ein Wildschwein im Vergleich zu einem Wolf?',any:['gross','wehrhaft','stark','staerker','kraeftig','gefaehrlich','geweih','wehren']},
+   {l:'Allein schafft ein Wolf das kaum',h:'Was würde passieren, wenn der Wolf es allein versucht?',any:['allein','alleine','einzeln','einzelner']},
+   {l:'Im Rudel arbeiten die Wölfe zusammen',h:'Was können mehrere Wölfe, was einer nicht kann?',any:['zusammen','gemeinsam','rudel','gruppe','helfen','mehrere']},
+   {l:'So werden alle satt, auch die Welpen',h:'Wer bekommt am Ende etwas von der Beute?',any:['satt','welpen','versorg','futter fuer','fuer alle']}],
+  model:'Ein Hirsch ist groß und wehrhaft. Allein könnte ein Wolf ihn kaum erbeuten. Im Rudel arbeiten die Wölfe eng zusammen und schaffen es gemeinsam. So gibt es genug Futter für alle, auch für die Welpen.'},
+ {id:'a9',npc:'asra',afb:3,type:'open',q:'Ein Jäger behauptet: „Wölfe fressen uns die besten Hirsche weg.“ Nimm Stellung. Nutze, was du über die Beute der Wölfe weißt.',need:2,c:[
+   {l:'Wölfe erbeuten meist kranke, schwache, alte oder junge Tiere',h:'Welche Tiere einer Herde erwischen Wölfe meistens?',any:['krank','schwach','alt','alte','junge','jungtier','schwaech']},
+   {l:'Diese Tiere sind leichter zu fangen',h:'Warum gerade diese Tiere?',any:['leichter','einfacher','langsam','nicht so schnell','kaum wehren','muehe']},
+   {l:'Die gesunden, starken Tiere bleiben übrig – die Behauptung stimmt also nicht',h:'Was bedeutet das für die „besten“ Hirsche?',any:['gesund','stimmt nicht','falsch','nicht recht','unrecht','starke bleiben','uebrig',/staerk\w* (tiere |hirsche )?(bleiben|ueberleben)/]}],
+  model:'Die Behauptung stimmt so nicht. Wölfe erbeuten meistens kranke, schwache, alte oder junge Tiere, weil diese leichter zu fangen sind. Die gesunden und starken Hirsche bleiben meist übrig.'},
+ /* Bruno */
+ {id:'b1',npc:'bruno',afb:1,type:'mc',q:'Von welchem Tier stammt der Hund ab?',o:['Vom Fuchs','Vom Wolf','Vom Schakal','Vom Dachs'],a:1,hint:'Du läufst gerade als dieses Tier durch den Wald.'},
+ {id:'b2',npc:'bruno',afb:1,type:'mc',q:'Der Hund ist ein Zehengänger. Was bedeutet das?',o:['Er tritt nur mit den Zehen auf.','Er tritt mit der ganzen Fußsohle auf.','Er läuft auf den Zehenspitzen wie ein Pferd auf dem Huf.','Er hat besonders viele Zehen.'],a:0,hint:'Das Wort verrät es: Womit „geht“ er?'},
+ {id:'b3',npc:'bruno',afb:1,type:'mc',q:'Hunde sind gleichwarm. Was heißt das?',o:['Die Körpertemperatur bleibt immer etwa gleich, beim Hund rund 38 °C.','Die Körpertemperatur passt sich der Umgebung an.','Hunde frieren nie.','Alle Hunde sind gleich warm angezogen.'],a:0,hint:'Im Winter und im Sommer misst der Tierarzt fast denselben Wert.'},
+ {id:'b4',npc:'bruno',afb:1,type:'order',q:'Ordne die Knochen am Hinterbein des Hundes von oben nach unten.',items:['Becken','Oberschenkelknochen','Unterschenkelknochen','Mittelfußknochen','Zehenknochen'],hint:'Oben sitzt das Bein am Becken, unten berührt es den Boden.'},
+ {id:'b5',npc:'bruno',afb:2,type:'sort',q:'Was sagt der Hund? Ordne jedem Verhalten die Botschaft zu.',cats:['Drohen','Unterwerfung','Entspannung','Freude','Angst'],items:[['Schwanz gerade abgestreckt, Rückenfell gesträubt, Zähne gebleckt, Knurren',0],['Legt sich auf den Rücken und zeigt die Bauchseite',1],['Schwanz hängt locker herab, Schnauze leicht geöffnet',2],['Wedelt mit dem Schwanz und schnuppert',3],['Ohren angelegt, Schwanz zwischen die Beine geklemmt, geduckt',4]],hint:'Achte auf Schwanz, Fell und Zähne: Macht sich der Hund groß oder klein?'},
+ {id:'b9',npc:'bruno',afb:2,type:'mc',q:'Die Polizei setzt Hunde ein, um vermisste Menschen zu finden. Welche Eigenschaft des Hundes nutzt sie dabei vor allem?',o:['Seinen sehr guten Geruchssinn','Seine feststehenden Krallen','Sein Raubtiergebiss','Seine gleichbleibende Körpertemperatur'],a:0,hint:'Der Hund folgt einer Spur, die kein Mensch sehen kann.'},
+ {id:'b6',npc:'bruno',afb:2,type:'open',q:'Nenne drei Merkmale, an denen man erkennt, dass der Hund vom Wolf abstammt.',need:3,c:[
+   {l:'Raubtiergebiss',h:'Schau ins Maul.',any:['raubtiergebiss','gebiss','fangzaehne','reisszaehne','zaehne']},
+   {l:'sehr gute Sinne (Geruch, Gehör)',h:'Was können Nase und Ohren?',any:['geruch','gehoer','riechen','hoeren','nase','sinne','ohren']},
+   {l:'Zehengänger / Körperbau',h:'Wie laufen beide?',any:['zehengaenger','koerperbau','zehen','skelett']},
+   {l:'Verständigung durch Körpersprache',h:'Wie „reden“ beide miteinander?',any:['koerpersprache','verstaendigung','verstaendigen','heulen','knurren']},
+   {l:'Fortpflanzung / Rudeltier / gleichwarm',h:'Denk an Welpen, Rudel oder die Körpertemperatur.',any:['welpen','saeugen','gesaeugt','rudel','gleichwarm','paarung','fortpflanzung']}],
+  model:'Hund und Wolf haben beide ein Raubtiergebiss, einen sehr guten Geruchssinn und ein sehr gutes Gehör. Beide sind Zehengänger und verständigen sich durch Körpersprache.'},
+ {id:'b7',npc:'bruno',afb:3,type:'open',q:'Ein kleiner Hund trifft einen großen Hund. Der kleine legt sich auf den Rücken und zeigt seinen Bauch. Ein Kind ruft: „Hilfe, die kämpfen gleich!“ Beurteile, ob das Kind recht hat, und begründe.',need:2,c:[
+   {l:'Das Kind hat nicht recht: Es gibt keinen Kampf',h:'Stimmt die Vermutung des Kindes? Schreib das deutlich hin.',any:['nicht recht','unrecht','kein kampf','keinen kampf','nicht kaempfen','kaempfen nicht','stimmt nicht','falsch','kein angriff','nicht angreifen','greift nicht','nein','friedlich','kein streit','irrt']},
+   {l:'Der kleine Hund unterwirft sich',h:'Wie heißt dieses Signal in der Hundesprache?',any:['unterwerf','unterwirft','unterwuerfig','ergibt sich','gibt auf','unterlegen']},
+   {l:'Er zeigt seine verletzliche Bauchseite',h:'Was ist am Bauch so besonders?',any:['verletzlich','bauchseite','empfindlich','schwache stelle','ungeschuetzt']}],
+  model:'Das Kind hat nicht recht. Der kleine Hund unterwirft sich: Er zeigt dem großen Hund seine verletzliche Bauchseite und sagt damit „Ich bin der Schwächere, ich will keinen Streit“. Deshalb kommt es nicht zum Kampf.'},
+ {id:'b8',npc:'bruno',afb:3,type:'open',q:'Ein Hund kann seine Beute über lange Strecken hetzen. Erkläre mit seinem Körperbau, warum er ein so guter Läufer ist.',need:2,c:[
+   {l:'Zehengänger: Er tritt nur mit den Zehen auf',h:'Womit berührt der Hund beim Laufen den Boden?',any:['zehengaenger','zehen','zehenspitzen']},
+   {l:'lange Beine',h:'Vergleiche die Beine eines Hundes mit denen eines Dackels … oder einer Maus.',any:['lange beine','langen beine','beine sind lang','lange laeufe','hochbeinig']},
+   {l:'feststehende Krallen geben Halt',h:'Was hilft ihm, beim Rennen nicht wegzurutschen?',any:['krallen','halt','spikes','rutsch']}],
+  model:'Der Hund ist ein Zehengänger und hat lange Beine, deshalb macht er große, schnelle Schritte. Seine feststehenden Krallen geben ihm beim Rennen Halt wie Spikes.'},
+ /* Mia */
+ {id:'m1',npc:'mia',afb:1,type:'short',q:'Wie nennt man ein Raubtier, das allein jagt? (ein Wort)',acc:['einzeljaeger','einzeljaegerin'],sol:'Einzeljäger',hint:'Das Gegenteil ist der Rudeljäger.'},
+ {id:'m2',npc:'mia',afb:1,type:'mc',q:'Was macht ein Schleichjäger?',o:['Er schleicht sich an die Beute heran und erlegt sie im Sprung.','Er hetzt die Beute, bis sie müde ist.','Er wartet in einer Höhle auf Beute.','Er frisst nur Tiere, die schon tot sind.'],a:0,hint:'Das Wort steckt schon in der Lösung.'},
+ {id:'m8',npc:'mia',afb:1,type:'mc',q:'Wann geht die Katze vor allem auf die Jagd?',o:['In der Dämmerung und nachts','Nur mittags','Nur bei Regen','Immer genau bei Sonnenaufgang'],a:0,hint:'Ihre Augen und Ohren sind dafür besonders gut.'},
+ {id:'m3',npc:'mia',afb:2,type:'sort',q:'Katze, Hund oder beide? Ordne zu.',cats:['Katze','Hund','beide'],items:[['Einzeljäger',0],['Rudeljäger',1],['Schleichjäger',0],['Hetzjäger',1],['Krallen einziehbar',0],['Krallen feststehend',1],['Zehengänger',2],['Raubtiergebiss',2],['jagt in der Dämmerung oder nachts',0],['verlässt sich vor allem auf den Geruchssinn',1]],hint:'Zwei Eigenschaften haben Katze und Hund gemeinsam: eine am Fuß, eine im Maul.'},
+ {id:'m4',npc:'mia',afb:2,type:'order',q:'Die Katze fängt eine Maus. Bringe die Schritte in die richtige Reihenfolge.',items:['Die Katze entdeckt die Maus und schleicht geduckt auf sie zu.','Kurz vor der Maus hält sie an, die Schwanzspitze zuckt.','Die Hinterbeine schieben sich für den Absprung zurück.','Die Katze schnellt mit ausgefahrenen Krallen auf die Beute zu.','Die Maus wird mit den Vordertatzen zu Boden gedrückt.','Die Katze packt die Maus mit den Zähnen und trägt sie weg.'],hint:'Erst leise, dann schnell: Der Sprung kommt genau in der Mitte.'},
+ {id:'m5',npc:'mia',afb:2,type:'open',q:'Beschreibe in eigenen Worten, wie eine Katze eine Maus fängt.',need:4,c:[
+   {l:'anschleichen',h:'Wie kommt die Katze nah an die Maus heran?',any:['schleich','geduckt','leise']},
+   {l:'anhalten und lauern',h:'Was macht sie kurz vor der Maus?',any:['lauer','haelt an','anhalten','wartet','bleibt stehen','stoppt','stehen']},
+   {l:'Sprung',h:'Wie überwindet sie das letzte Stück?',any:['sprung','springt','springen','schnellt']},
+   {l:'mit den Tatzen / Krallen packen',h:'Womit greift sie die Maus zuerst?',any:['tatze','pfote','kralle','vorderbein']},
+   {l:'mit den Zähnen packen und wegtragen',h:'Was passiert ganz am Schluss?',any:['zaehne','zaehnen','beisst','biss','wegtragen','traegt','maul','gebiss']}],
+  model:'Die Katze schleicht sich geduckt an die Maus heran. Kurz davor hält sie an und lauert. Dann springt sie mit ausgefahrenen Krallen auf die Maus, drückt sie mit den Vordertatzen zu Boden, packt sie mit den Zähnen und trägt sie weg.'},
+ {id:'m6',npc:'mia',afb:3,type:'open',q:'Katzen können ihre Krallen einziehen, Hunde nicht. Erkläre, warum das jeweils zur Jagdweise passt.',need:3,c:[
+   {l:'Die Katze ist Schleichjägerin',h:'Wie jagt die Katze?',any:['schleichjaeger','schleich','anschleichen']},
+   {l:'Eingezogene Krallen: leise laufen, Krallen bleiben scharf',h:'Was wäre, wenn die Krallen beim Schleichen auf den Boden klackern würden?',any:['leise','geraeuschlos','lautlos','hoert','scharf','spitz','nicht abnutzen','kein geraeusch']},
+   {l:'Der Hund ist Hetzjäger und läuft lange Strecken',h:'Wie jagt der Hund?',any:['hetzjaeger','hetzt','hetzen','lange strecke','rennt','rennen','ausdauer','verfolg']},
+   {l:'Feststehende Krallen geben beim Rennen Halt',h:'Wozu sind Krallen beim schnellen Laufen gut?',any:['halt','spikes','rutsch','grip','abstossen','festhalten am boden']}],
+  model:'Die Katze ist eine Schleichjägerin. Mit eingezogenen Krallen kann sie sich geräuschlos anschleichen, und die Krallen bleiben scharf für den Fang. Der Hund ist ein Hetzjäger, der seine Beute über lange Strecken verfolgt. Seine feststehenden Krallen geben ihm beim Rennen Halt.'},
+ {id:'m7',npc:'mia',afb:3,type:'open',q:'Forscher beobachten ein unbekanntes Raubtier: Es jagt in der Gruppe, verfolgt seine Beute sehr lange und kann seine Krallen nicht einziehen. Jagt es eher wie eine Katze oder wie ein Hund? Begründe mit zwei Beobachtungen.',need:3,c:[
+   {l:'Es jagt wie ein Hund',h:'Entscheide dich zuerst: Katze oder Hund?',any:['wie ein hund','wie der hund','wie hund','hund','hetzjaeger']},
+   {l:'Gruppe = Rudeljäger (die Katze jagt allein)',h:'Was sagt „in der Gruppe“ über die Jagdart?',any:['rudeljaeger','rudel','gruppe','gemeinsam','nicht allein','einzeljaeger']},
+   {l:'lange Verfolgung = Hetzjäger',h:'Wie heißt ein Jäger, der die Beute müde hetzt?',any:['hetzjaeger','hetzt','hetzen','verfolg','lange strecke','muede']},
+   {l:'feststehende Krallen wie beim Hund',h:'Was ist mit den Krallen?',any:['krallen','feststehend','nicht einziehen']}],
+  model:'Das Tier jagt wie ein Hund. Es jagt in der Gruppe, ist also ein Rudeljäger – die Katze dagegen jagt allein. Es verfolgt die Beute lange, ist also ein Hetzjäger. Und seine Krallen sind feststehend wie beim Hund.'},
+ /* Berta */
+ {id:'r1',npc:'berta',afb:1,type:'mc',q:'In welchen Magen gelangt das frisch gefressene Gras zuerst?',o:['Labmagen','Pansen','Blättermagen','Netzmagen'],a:1,hint:'Dort warten Millionen von Bakterien.'},
+ {id:'r2',npc:'berta',afb:1,type:'mc',q:'Warum nennt man das Rind einen Wiederkäuer?',o:['Weil es die Nahrung wieder hochwürgt und noch einmal kaut.','Weil es jeden Tag wieder das Gleiche frisst.','Weil es immer wieder auf die Weide zurückkommt.','Weil seine Zähne immer wieder nachwachsen.'],a:0,hint:'Zerlege das Wort: wieder + kauen.'},
+ {id:'r3',npc:'berta',afb:1,type:'mc',q:'Wie lang ist der Dünndarm eines Rindes ungefähr?',o:['5 m','15 m','50 m','500 m'],a:2,hint:'Etwa so lang wie ein Schwimmbecken bei Olympia.'},
+ {id:'r9',npc:'berta',afb:1,type:'mc',q:'Von welchem Wildtier stammt das Hausrind ab?',o:['Vom Auerochsen (Ur)','Vom Wisent','Vom Wildschwein','Vom Rothirsch'],a:0,hint:'Sein kurzer Name hat nur zwei Buchstaben.'},
+ {id:'r4',npc:'berta',afb:1,type:'order',q:'Welchen Weg nimmt das Gras im Rind? Bringe die Stationen in die richtige Reihenfolge.',items:['Speiseröhre','Pansen','Netzmagen','Maul: Wiederkäuen','Blättermagen','Labmagen','Darm'],hint:'Vor dem Wiederkäuen kommen zwei Mägen, danach zwei.'},
+ {id:'r5',npc:'berta',afb:2,type:'sort',q:'Welcher Magen erledigt welche Aufgabe?',cats:['Pansen','Netzmagen','Blättermagen','Labmagen'],items:[['Bakterien zersetzen das Gras.',0],['Das Gras wird zu Nahrungsballen geformt.',1],['Dem Nahrungsbrei wird Wasser entzogen.',2],['Verdauungssäfte werden abgegeben.',3]],hint:'Zwischen den „Blättern“ wird der Brei ausgepresst wie ein Schwamm.'},
+ {id:'r10',npc:'berta',afb:2,type:'mc',q:'Wozu braucht das Rind die Bakterien im Pansen?',o:['Sie zerlegen die festen Zellwände im Gras.','Sie wärmen den Magen.','Sie machen das Gras süßer.','Sie schützen das Rind vor Wölfen.'],a:0,hint:'Warum ist Gras so schwer verdaulich?'},
+ {id:'r6',npc:'berta',afb:2,type:'open',q:'Beschreibe den Weg der Nahrung durch die vier Mägen des Rindes. Schreibe zu jedem Magen, was dort passiert.',need:5,seq:[/pan[sz]+en/,/ne[tz]+ ?m[ae]g/,/bl[ae]*t+er ?m[ae]g/,/la[bp] ?m[ae]g/],c:[
+   {l:'Pansen: Bakterien zersetzen das Gras',h:'Wo landet das Gras zuerst?',any:['pansen','panzen']},
+   {l:'Netzmagen: Nahrungsballen',h:'Welcher Magen formt die Ballen?',any:['netzmagen','nezmagen','netz magen']},
+   {l:'Hochwürgen und Wiederkäuen',h:'Was passiert, bevor die Nahrung in den dritten Magen kommt?',any:['wiederkaeu','hochgewuergt','hochwuerg','nochmal gekaut','erneut gekaut','wieder gekaut','wieder zerkaut','zerkaut','hochgewuerkt']},
+   {l:'Blättermagen: Wasser wird entzogen',h:'In welchem Magen wird dem Brei das Wasser entzogen?',any:['blaettermagen','blattermagen','blaetermagen','blaetter magen']},
+   {l:'Labmagen: Verdauungssäfte',h:'Welcher Magen kommt zum Schluss?',any:['labmagen','lapmagen','lab magen']}],
+  model:'Zuerst gelangt das Gras in den Pansen, dort zersetzen es Bakterien. Danach kommt es in den Netzmagen und wird zu Nahrungsballen geformt. Diese werden hochgewürgt und noch einmal gekaut. Dann gelangt der Brei in den Blättermagen, wo ihm Wasser entzogen wird. Zum Schluss geben im Labmagen Verdauungssäfte die Nahrung zur Verdauung frei.'},
+ {id:'r7',npc:'berta',afb:3,type:'open',q:'Ein Hund hat nur einen einfachen Magen. Erkläre, warum ein Rind mit so einem Magen von Gras nicht leben könnte.',need:2,c:[
+   {l:'Gras ist schwer verdaulich (feste Zellwände)',h:'Was ist das Problem mit Gras?',any:['schwer verdaulich','schwer zu verdauen','schwerverdaulich','zellwaende','zellwand','hart','fest']},
+   {l:'Es fehlt der Pansen mit den Bakterien',h:'Wer hilft dem Rind im ersten Magen?',any:['bakterien','pansen']},
+   {l:'Es könnte nicht wiederkäuen',h:'Was macht das Rind in der Ruhezeit?',any:['wiederkaeu','hochwuerg','nochmal kauen','erneut kauen','wieder kauen']}],
+  model:'Gras ist sehr schwer verdaulich, weil seine Zellwände so fest sind. Das Rind braucht dafür den Pansen mit seinen Bakterien und das Wiederkäuen. Mit einem einfachen Magen könnte es das Gras nicht zerlegen und bekäme kaum Nährstoffe heraus.'},
+ {id:'r8',npc:'berta',afb:3,type:'open',q:'Kühe liegen stundenlang auf der Weide und kauen. Ein Kind sagt: „Die sind einfach faul.“ Nimm Stellung.',need:2,c:[
+   {l:'Die Kühe käuen wieder',h:'Was tun die Kühe da eigentlich?',any:['wiederkaeu','wieder kaeu','kaeuen wieder','kauen nochmal','kauen erneut','nochmal gekaut']},
+   {l:'Die Nahrung wird hochgewürgt und gründlich gekaut',h:'Woher kommt das, was sie kauen?',any:['hochgewuergt','hochwuerg','gruendlich','hoch gewuergt','aus dem magen','aus dem pansen','aus dem netzmagen']},
+   {l:'Das ist nötig, weil Gras schwer verdaulich ist – das ist Arbeit, keine Faulheit',h:'Warum müssen sie das tun?',any:['schwer verdaulich','schwer zu verdauen','verdau','nicht faul','arbeit','stimmt nicht','noetig','wichtig']}],
+  model:'Das stimmt nicht. Die Kühe käuen wieder: Sie würgen die Nahrung aus dem Magen hoch und kauen sie noch einmal gründlich. Das ist nötig, weil Gras sehr schwer verdaulich ist. Erst danach kann die Nahrung richtig verdaut werden.'},
+ /* Bildaufgaben */
+ {id:'u9',npc:'uhu',afb:1,type:'sort',fig:'hund',q:'Male das Raubtiergebiss an: Wähle eine Zahnart und tippe auf alle passenden Zähne.',cats:['Schneidezähne','Eckzähne (Fangzähne)','Backenzähne','Reißzähne'],map:[0,0,1,1,2,2,3,3,2,2],hint:'Von vorn nach hinten: Schneidezähne, Eckzähne, Backenzähne. Die Reißzähne sind die größten, gezackten Backenzähne – oben und unten je einer.'},
+ {id:'u10',npc:'uhu',afb:2,type:'sort',fig:'rind',q:'Male das Gebiss des Rindes an: Wähle eine Zahnart und tippe auf alle passenden Zähne.',cats:['Schneidezähne','Eckzähne','Backenzähne'],map:[0,1,2,2],hint:'Beim Rind sieht der Eckzahn aus wie ein Schneidezahn. Er steht im Unterkiefer direkt hinter den Schneidezähnen.'},
+ {id:'u11',npc:'uhu',afb:2,type:'mc',pic:'ab',q:'Schau dir die beiden Gebisse an. Welches gehört zu einem Pflanzenfresser?',o:['Gebiss A','Gebiss B','beide','keines von beiden'],a:1,hint:'Suche die langen, spitzen Fangzähne. Wer keine hat, muss keine Beute festhalten.'},
+ {id:'u12',npc:'uhu',afb:3,type:'open',pic:'ab',q:'Erläutere für Gebiss A und Gebiss B, ob es sich jeweils um das Gebiss eines Fleischfressers oder eines Pflanzenfressers handelt.',need:4,c:[
+   {l:'Gebiss A: Fleischfresser',h:'Was frisst das Tier mit Gebiss A? Schreibe „Gebiss A ist …“.',any:[/\ba\b(?:(?!\bb\b).){0,70}(fleisch|raubtier)/]},
+   {l:'Begründung A: Fangzähne und Reißzähne',h:'Welche Zähne bei Gebiss A verraten es?',any:['fangzaehne','fangzahn','reisszaehne','reisszahn','spitze eckzaehne','spitzen eckzaehne','scharfkantig']},
+   {l:'Gebiss B: Pflanzenfresser',h:'Was frisst das Tier mit Gebiss B? Schreibe „Gebiss B ist …“.',any:[/\bb\b(?:(?!\ba\b).){0,70}(pflanze|gras)/]},
+   {l:'Begründung B: breite Backenzähne zum Zermahlen',h:'Wie sehen die Backenzähne bei Gebiss B aus, und was machen sie?',any:['breit','kauleisten','zermahl','mahlen','flach']}],
+  model:'Gebiss A ist das Gebiss eines Fleischfressers. Man erkennt es an den langen, spitzen Fangzähnen, mit denen die Beute festgehalten wird, und an den scharfkantigen Reißzähnen. Gebiss B ist das Gebiss eines Pflanzenfressers. Es hat breite Backenzähne mit Kauleisten, die Gras zermahlen, und keine Fangzähne.'},
+ {id:'r11',npc:'berta',afb:1,type:'sort',fig:'magen',q:'Beschrifte die Verdauungsorgane des Rindes: Wähle einen Begriff und tippe auf die passende Stelle.',cats:['Speiseröhre','Pansen','Netzmagen','Blättermagen','Labmagen','Darm'],map:[0,1,2,3,4,5],hint:'Der Pansen ist der größte Magen. Netzmagen und Blättermagen erkennst du an ihrem Muster.'},
+ {id:'b10',npc:'bruno',afb:1,type:'sort',fig:'skelett',q:'Beschrifte das Skelett des Hundes: Wähle einen Begriff und tippe auf den passenden Knochen.',cats:['Schädel','Wirbelsäule','Schulterblatt','Becken','Oberschenkelknochen','Unterschenkelknochen','Mittelfußknochen','Zehenknochen'],map:[0,1,2,3,4,5,6,7],hint:'Am Hinterbein von oben nach unten: Oberschenkel, Unterschenkel, Mittelfuß, Zehen.'},
+ /* Uhu */
+ {id:'u1',npc:'uhu',afb:1,type:'mc',q:'Wie heißen die langen, spitzen Eckzähne im Raubtiergebiss?',o:['Fangzähne','Mahlzähne','Stoßzähne','Milchzähne'],a:0,hint:'Mit ihnen wird die Beute gefangen und festgehalten.'},
+ {id:'u2',npc:'uhu',afb:1,type:'sort',q:'Das Gebiss des Hundes: Welche Zähne erledigen welche Aufgabe?',cats:['Schneidezähne','Fangzähne','Reißzähne'],items:[['Beute festhalten und töten',1],['Fleisch zerschneiden und Knochen zerbrechen',2],['kleine Fleischreste vom Knochen abzupfen',0]],hint:'Die Namen helfen: fangen, reißen, schneiden.'},
+ {id:'u3',npc:'uhu',afb:2,type:'sort',q:'Fleischfresser oder Pflanzenfresser? Ordne die Merkmale und Tiere zu.',cats:['Fleischfresser','Pflanzenfresser'],items:[['lange, spitze Fangzähne',0],['breite Backenzähne mit harten Kauleisten',1],['scharfkantige Reißzähne',0],['Die Nahrung wird zwischen den Zähnen zermahlen.',1],['Wolf',0],['Rind',1],['Katze',0]],hint:'Frag dich bei jedem Merkmal: Passt das zu Fleisch oder zu Gras?'},
+ {id:'u7',npc:'uhu',afb:2,type:'mc',q:'Warum braucht ein Rind keine Fangzähne?',o:['Weil es seine Nahrung nicht festhalten und töten muss.','Weil Fangzähne beim Wiederkäuen wehtun würden.','Weil Rinder ihre Fangzähne als Kälber verlieren.','Weil es dafür Hörner hat.'],a:0,hint:'Gras läuft nicht weg.'},
+ {id:'u4',npc:'uhu',afb:2,type:'open',q:'Beschreibe, wie die Backenzähne des Rindes aussehen und welche Aufgabe sie haben.',need:2,c:[
+   {l:'Aussehen: breit, mit harten Kauleisten',h:'Wie sehen die Backenzähne aus?',any:['breit','flach','kauleisten','kauflaeche','gross']},
+   {l:'Aufgabe: Sie zermahlen die Nahrung',h:'Was machen sie mit dem Gras?',any:['zermahl','mahlen','zerreib','zerkleiner','zerkaut','zerkauen','zerquetsch','gruendlich']}],
+  model:'Die Backenzähne des Rindes sind breit und haben harte Kauleisten. Damit wird das Gras gründlich zermahlen.'},
+ {id:'u8',npc:'uhu',afb:2,type:'open',q:'Vergleiche die Backenzähne von Hund und Rind: Wie sehen sie aus, und was machen sie mit der Nahrung?',need:3,c:[
+   {l:'Hund: spitz und scharfkantig (Reißzähne)',h:'Wie sehen die Backenzähne beim Hund aus?',any:['spitz','scharf','reisszahn','reisszaehne','zackig','kantig']},
+   {l:'Hund: Fleisch zerschneiden, Knochen zerbrechen',h:'Was machen sie beim Hund mit der Nahrung?',any:['zerschneid','schneiden','zerreiss','reissen','zerbrech','brechen','knochen','zerteil']},
+   {l:'Rind: breit, mit Kauleisten',h:'Wie sehen sie beim Rind aus?',any:['breit','flach','kauleisten']},
+   {l:'Rind: Gras zermahlen',h:'Was machen sie beim Rind mit der Nahrung?',any:['zermahl','mahlen','zerreib','zerquetsch']}],
+  model:'Die Backenzähne des Hundes sind spitz und scharfkantig, besonders die Reißzähne. Sie zerschneiden Fleisch und zerbrechen Knochen. Die Backenzähne des Rindes sind breit und haben Kauleisten. Sie zermahlen das Gras.'},
+ {id:'u5',npc:'uhu',afb:3,type:'open',q:'Im Wald liegt ein Schädel. Du siehst lange, spitze Eckzähne und scharfkantige Backenzähne. Erläutere, was dieses Tier gefressen hat.',need:3,c:[
+   {l:'Es war ein Fleischfresser (Raubtier)',h:'Entscheide dich zuerst: Fleisch oder Pflanzen?',any:['fleischfresser','fleisch','raubtier','beute','andere tiere']},
+   {l:'Spitze Eckzähne = Fangzähne: Beute festhalten und töten',h:'Wozu dienen lange, spitze Eckzähne?',any:['fangzaehne','fangzahn','festhalten','fest halten','festzuhalten','toeten','packen','fangen']},
+   {l:'Scharfkantige Backenzähne = Reißzähne: Fleisch zerschneiden',h:'Wozu dienen scharfkantige Backenzähne?',any:['reisszaehne','reisszahn','zerschneid','schneiden','zerreiss','reissen','zerteil','zerbrech']}],
+  model:'Das Tier war ein Fleischfresser. Die langen, spitzen Eckzähne sind Fangzähne, mit denen es seine Beute festgehalten und getötet hat. Die scharfkantigen Backenzähne sind Reißzähne, mit denen es das Fleisch zerschnitten hat.'},
+ {id:'u6',npc:'uhu',afb:3,type:'open',q:'Ein anderes Gebiss hat breite Backenzähne mit Kauleisten, aber keine Fangzähne. Erläutere, ob es das Gebiss eines Fleischfressers oder eines Pflanzenfressers ist.',need:3,c:[
+   {l:'Es ist ein Pflanzenfressergebiss',h:'Entscheide dich zuerst.',any:['pflanzenfresser','pflanzen','gras','rind','kuh']},
+   {l:'Breite Backenzähne zermahlen Pflanzen',h:'Wozu passen breite Backenzähne mit Kauleisten?',any:['zermahl','mahlen','zerreib','zerquetsch','zerkau','zerkleiner']},
+   {l:'Fangzähne fehlen, weil keine Beute festgehalten werden muss',h:'Was sagt es dir, dass die Fangzähne fehlen?',any:['keine fangzaehne','keine beute','kein fleisch','nicht festhalten','nicht fangen','keine eckzaehne','ohne fangzaehne','keine reisszaehne','fehlen','nicht jagen','jagt nicht']}],
+  model:'Es ist das Gebiss eines Pflanzenfressers. Die breiten Backenzähne mit Kauleisten zermahlen Pflanzen. Fangzähne fehlen, weil das Tier keine Beute festhalten und töten muss.'}
+];
+
+TASKS.forEach(function(t){if(t.fig)t.items=FIG_REG[t.fig].map(function(l,i){return [l,t.map[i]];});});
+/* ---------- Auswertung ---------- */
+function norm(s){return String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();}
+function lev(a,b){var m=a.length,n=b.length,i,j,p=[],c;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){c=[i];for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[n];}
+/* Stichwort im Text? Verzeiht Tippfehler: je nach Wortlänge 1–2 falsche Buchstaben. */
+function hat(text,kw){
+  if(kw instanceof RegExp) return kw.test(text);
+  if(text.indexOf(kw)>=0) return true;
+  if(kw.indexOf(' ')>=0) return false;
+  var thr=kw.length<=5?0:kw.length<=8?1:2; if(!thr) return false;
+  var toks=text.split(' ');
+  for(var t=0;t<toks.length;t++){var w=toks[t]; if(w.length<kw.length-thr) continue;
+    for(var i=0;i<=Math.max(0,w.length-kw.length);i++){ if(lev(w.substr(i,kw.length),kw)<=thr) return true; }
+    if(Math.abs(w.length-kw.length)<=thr && lev(w,kw)<=thr) return true;
+  }
+  return false;
+}
+function grade(t,ans){
+  var i,ok,n;
+  if(t.type==='mc') return {score:ans===t.a?1:0};
+  if(t.type==='short'){var x=norm(ans);ok=false;for(i=0;i<t.acc.length;i++)if(hat(x,t.acc[i]))ok=true;return {score:ok?1:0};}
+  if(t.type==='sort'){n=0;var wrong=[];for(i=0;i<t.items.length;i++){if(ans[i]===t.items[i][1])n++;else wrong.push(i);}return {score:n/t.items.length,wrong:wrong,right:n};}
+  if(t.type==='order'){n=0;for(i=0;i<t.items.length;i++)if(ans[i]===i)n++;return {score:n===t.items.length?1:n/t.items.length*0.8,right:n};}
+  if(t.type==='open'){
+    var text=norm(ans),found=[],miss=[];
+    for(i=0;i<t.c.length;i++){ok=false;for(var k=0;k<t.c[i].any.length;k++)if(hat(text,t.c[i].any[k])){ok=true;break;}(ok?found:miss).push(i);}
+    var need=t.need||t.c.length,score=Math.min(1,found.length/need),order=true;
+    if(t.seq){var pos=[],all=true;for(i=0;i<t.seq.length;i++){var m=text.search(t.seq[i]);if(m<0)all=false;pos.push(m);}
+      if(all){for(i=1;i<pos.length;i++)if(pos[i]<pos[i-1])order=false;if(!order)score=Math.min(score,0.7);}}
+    if(text.split(' ').length<4) score=Math.min(score,0.5);
+    return {score:score,found:found,miss:miss,need:need,order:order};
+  }
+  return {score:0};
+}
+function solution(t){
+  if(t.type==='mc') return t.o[t.a];
+  if(t.type==='short') return t.sol;
+  if(t.type==='sort') return t.items.map(function(x){return x[0]+' → '+t.cats[x[1]];}).join('\n');
+  if(t.type==='order') return t.items.map(function(x,i){return (i+1)+'. '+x;}).join('\n');
+  return t.model;
+}
+if(typeof module!=='undefined') module.exports={NPCS:NPCS,TASKS:TASKS,grade:grade,norm:norm,hat:hat,solution:solution};
+</script>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+function h(tag,attrs){var e=document.createElement(tag),i,k;attrs=attrs||{};for(k in attrs){if(k==='html')e.innerHTML=attrs[k];else if(k==='text')e.textContent=attrs[k];else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);}
+  for(i=2;i<arguments.length;i++){var c=arguments[i];if(c==null||c===false)continue;if(Array.isArray(c))c.forEach(function(x){if(x)e.appendChild(x);});else e.appendChild(typeof c==='string'?document.createTextNode(c):c);}return e;}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var NPC={};NPCS.forEach(function(n){NPC[n.id]=n;});
+var TASK={};TASKS.forEach(function(t){TASK[t.id]=t;});
+
+/* ---------- Schemazeichnungen ---------- */
+var PAL=['#3b8bdb','#d9472f','#49a657','#96622d','#9257c9','#e99a1c','#17a3a8','#d05a9c'];
+function figSvg(name,cols){
+  var R=[],i;
+  function g(i,inner){R[i]='<g class="rg" data-r="'+i+'"'+(cols&&cols[i]?' style="--c:'+cols[i]+'"':'')+'>'+inner+'</g>';}
+  function tri(x,w,b,hh,d){return '<polygon class="z" points="'+x+','+b+' '+(x+w)+','+b+' '+(x+w/2)+','+(b+d*hh)+'"/>';}
+  function blk(x,w,b,hh,d){return '<rect class="z" x="'+x+'" y="'+(d>0?b:b-hh)+'" width="'+w+'" height="'+hh+'" rx="2"/>';}
+  function hit(x,y,w,hh){return '<rect class="hit" x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'"/>';}
+  function bone(a,b,c,d){var p='x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'"';return '<line class="lo" stroke-width="11" '+p+'/><line class="ln" stroke-width="7" '+p+'/><line class="hit" stroke-width="26" '+p+'/>';}
+  var out='',H=215,alt='';
+  if(name==='hund'){alt='Schädel eines Raubtiers von der Seite';
+    out+='<path class="kn" d="M38,120 Q36,104 64,96 L176,72 Q232,34 308,50 Q362,64 360,112 Q358,138 322,140 L250,136 L46,134 Q38,132 38,120 Z"/><ellipse class="du" cx="232" cy="92" rx="20" ry="15"/><ellipse class="du" cx="52" cy="112" rx="6" ry="4"/>';
+    out+='<path class="kn" d="M48,176 Q44,166 56,166 L236,166 Q282,164 304,122 L330,128 Q326,188 276,198 L84,194 Q52,192 48,176 Z"/>';
+    g(0,blk(46,7,134,9,1)+blk(54,7,134,9,1)+blk(62,7,134,9,1)+hit(42,128,30,20));
+    g(1,blk(52,5,166,8,-1)+blk(58,5,166,8,-1)+blk(64,5,166,8,-1)+hit(46,152,24,22));
+    g(2,'<polygon class="z" points="88,134 102,134 96,165"/>'+hit(85,128,20,40));
+    g(3,'<polygon class="z" points="72,166 85,166 77,138"/>'+hit(70,136,15,36));
+    g(4,tri(112,12,134,9,1)+tri(126,13,134,11,1)+tri(141,14,134,13,1)+hit(108,128,50,22));
+    g(5,tri(100,10,166,8,-1)+tri(112,11,166,9,-1)+tri(125,12,166,10,-1)+tri(139,13,166,11,-1)+hit(98,152,58,22));
+    g(6,'<polygon class="z" points="160,134 196,134 193,150 185,143 178,156 170,145 164,150"/>'+hit(158,128,40,24));
+    g(7,'<polygon class="z" points="164,166 202,166 199,152 191,158 183,146 174,157 168,151"/>'+hit(162,153,42,20));
+    g(8,blk(200,12,134,8,1)+blk(214,11,134,7,1)+hit(198,128,30,20));
+    g(9,blk(206,11,166,7,-1)+blk(219,10,166,6,-1)+hit(204,152,30,22));
+    out+=R.join('');
+  }else if(name==='rind'){alt='Schädel eines Rindes von der Seite';
+    out+='<path class="kn" d="M296,54 Q312,8 352,18 Q330,30 326,58 Z"/><path class="kn" d="M36,122 Q34,106 58,100 L196,74 Q244,46 302,54 Q352,60 358,102 Q360,136 322,140 L200,138 L60,136 Q38,136 36,122 Z"/><ellipse class="du" cx="262" cy="92" rx="18" ry="14"/><ellipse class="du" cx="50" cy="116" rx="6" ry="4"/><rect class="du" x="42" y="133" width="46" height="6" rx="3"/>';
+    out+='<path class="kn" d="M44,178 Q40,166 54,166 L246,168 Q288,166 308,120 L334,126 Q330,192 278,200 L88,196 Q48,194 44,178 Z"/>';
+    function schn(x){return '<polygon class="z" points="'+x+',167 '+(x+6)+',167 '+(x+2)+',151 '+(x-3)+',152"/>';}
+    g(0,schn(48)+schn(55)+schn(62)+hit(40,146,29,24));
+    g(1,schn(72)+hit(69,146,18,24));
+    var o='',u='';for(i=0;i<6;i++){o+=blk(172+15*i,14,138,12,1)+'<line class="deko" x1="'+(176+15*i)+'" y1="150" x2="'+(182+15*i)+'" y2="150"/>';u+=blk(170+15*i,14,168,12,-1);}
+    g(2,o+hit(168,132,98,20));g(3,u+hit(166,152,98,22));
+    out+=R.join('');
+  }else if(name==='magen'){H=250;alt='Die vier Mägen des Rindes';
+    g(5,'<path class="lo" stroke-width="16" d="M165,216 Q130,238 100,218 T38,226"/><path class="ln" stroke-width="11" d="M165,216 Q130,238 100,218 T38,226"/><path class="hit" stroke-width="28" fill="none" d="M165,216 Q130,238 100,218 T38,226"/>');
+    g(4,'<ellipse class="z" cx="220" cy="214" rx="60" ry="21"/>');
+    g(1,'<ellipse class="z" cx="140" cy="116" rx="106" ry="80"/><path class="deko" d="M60,90 Q110,120 90,170 M150,40 Q130,100 170,190 M200,70 Q180,120 215,160"/>');
+    g(3,'<circle class="z" cx="300" cy="176" r="29"/><path class="deko" d="M286,152 V200 M293,149 V203 M300,147 V205 M307,149 V203 M314,152 V200"/>');
+    g(2,'<circle class="z" cx="288" cy="100" r="37"/><path class="deko" d="M262,76 L314,124 M258,96 L292,134 M280,64 L322,104 M314,76 L262,124 M318,96 L284,134 M296,64 L254,104"/>');
+    g(0,'<path class="lo" stroke-width="18" d="M264,8 Q260,40 248,74"/><path class="ln" stroke-width="13" d="M264,8 Q260,40 248,74"/><path class="hit" stroke-width="28" fill="none" d="M264,8 Q260,40 248,74"/>');
+    out+=R[5]+R[4]+R[1]+R[3]+R[2]+R[0];
+  }else if(name==='skelett'){H=250;alt='Skelett eines Hundes von der Seite';
+    out+='<path class="nb" stroke-width="3" d="M192,88 Q184,126 204,152 M206,88 Q200,130 220,156 M220,88 Q216,130 236,154 M234,88 Q232,126 250,148 M248,88 Q248,120 262,138"/>';
+    out+='<path class="nb" stroke-width="7" d="M158,128 L140,162 L142,206 L138,226 L120,233"/><path class="nb" stroke-width="5" d="M52,92 L104,90 Q114,88 118,78"/>';
+    g(1,'<path class="lo" stroke-width="12" d="M126,66 Q150,84 190,82 L290,84 Q340,92 384,142"/><path class="ln" stroke-width="8" stroke-dasharray="8 3" stroke-linecap="butt" d="M126,66 Q150,84 190,82 L290,84 Q340,92 384,142"/><path class="hit" stroke-width="24" fill="none" d="M126,66 Q150,84 190,82 L290,84 Q340,92 384,142"/>');
+    g(0,'<path class="z" d="M40,78 Q38,66 56,62 L88,52 Q104,34 124,44 Q136,54 128,74 Q120,84 100,84 L52,86 Q42,86 40,78 Z"/><ellipse class="du" cx="102" cy="62" rx="8" ry="6" style="pointer-events:none"/>');
+    g(2,'<polygon class="z" points="150,82 178,86 162,130 152,126"/>'+hit(144,80,38,52));
+    g(3,'<polygon class="z" points="284,82 324,92 316,114 292,108"/>'+hit(280,76,48,36));
+    g(4,bone(304,112,278,154));g(5,bone(278,154,312,194));g(6,bone(312,194,304,224));g(7,bone(304,226,282,235));
+    out+=R[1]+R[0]+R[2]+R[3]+R[4]+R[5]+R[6]+R[7]+'<circle class="du" cx="278" cy="154" r="3"/><circle class="du" cx="312" cy="194" r="3"/>';
+  }
+  var vb=name==='hund'?'28 36 344 170':name==='rind'?'24 4 346 204':'0 0 400 '+H;return '<svg viewBox="'+vb+'" role="img" aria-label="'+alt+'">'+out+'</svg>';
+}
+function figAufgabe(name){for(var i=0;i<TASKS.length;i++)if(TASKS[i].fig===name)return TASKS[i];}
+function legHtml(t){return '<div class="leg">'+t.cats.map(function(c,i){return '<span><i style="background:'+PAL[i]+'"></i>'+c+'</span>';}).join('')+'</div>';}
+function figFertig(name){var t=figAufgabe(name);return '<div class="fig">'+figSvg(name,t.map.map(function(c){return PAL[c];}))+'</div>'+legHtml(t);}
+function picAB(){return '<div class="zwei-fig"><div class="fig">'+figSvg('hund')+'<p class="klein" style="text-align:center"><b>Gebiss A</b></p></div><div class="fig">'+figSvg('rind')+'<p class="klein" style="text-align:center"><b>Gebiss B</b></p></div></div>';}
+function mitBildern(html){return html.replace(/\{\{fig:(\w+)\}\}/g,function(_,n){return figFertig(n);}).replace(/\{\{pic:ab\}\}/g,picAB());}
+function bildZu(t){return t.pic==='ab'?h('div',{html:picAB()}):null;}
+function loesungEl(t,vor){
+  if(t.fig)return h('div',{class:'wahl'},h('p',{text:'So ist es richtig:'}),h('div',{html:figFertig(t.fig)}));
+  return h('p',{style:'white-space:pre-line',text:vor+solution(t)});
+}
+
+/* ---------- Spielstand ---------- */
+var S={best:{},learned:{},bones:[],test:null,intro:false};
+try{var raw=localStorage.getItem('wolfspfad1');if(raw){var o=JSON.parse(raw);for(var k in o)S[k]=o[k];}}catch(e){}
+function save(){try{localStorage.setItem('wolfspfad1',JSON.stringify(S));}catch(e){}}
+var MAXP=0;TASKS.forEach(function(t){MAXP+=t.afb*10;});
+function points(){var p=0;TASKS.forEach(function(t){p+=Math.round((S.best[t.id]||0)*t.afb*10);});return p+S.bones.length*5;}
+function npcStand(id){var ts=TASKS.filter(function(t){return t.npc===id;}),sum=0,max=0,done=0;ts.forEach(function(t){sum+=(S.best[t.id]||0)*t.afb;max+=t.afb;if((S.best[t.id]||0)>=0.99)done++;});return {n:ts.length,done:done,q:sum/max,badge:sum/max>=0.8};}
+function rang(){var q=(points()-S.bones.length*5)/MAXP;return q>=0.9?'Leitwolf':q>=0.65?'Jäger':q>=0.4?'Fährtenleser':q>=0.15?'Jungwolf':'Welpe';}
+function hudStand(){$('pfoten').textContent=points();$('rang').textContent=rang();if(window.__labels)window.__labels();}
+
+var zettelT=null;
+function zettel(txt,ms){var z=$('zettel');z.textContent=txt;z.hidden=false;clearTimeout(zettelT);zettelT=setTimeout(function(){z.hidden=true;},ms||5000);}
+
+/* ---------- Tafel (Gespräche, Aufgaben) ---------- */
+var offen=false,gesperrt=false;
+function tafel(kopf,inhalt,opts){
+  opts=opts||{};offen=true;gesperrt=!!opts.sperre;
+  var k=$('t-kopf');k.innerHTML='';
+  k.appendChild(h('div',{class:'bild',text:kopf.bild||'🐾'}));
+  k.appendChild(h('div',{},h('h2',{text:kopf.titel}),kopf.unter?h('p',{text:kopf.unter}):null));
+  if(!opts.sperre)k.appendChild(h('button',{class:'zu',type:'button',text:'Schließen',onclick:zu}));
+  var c=$('t-inhalt');c.innerHTML='';inhalt.forEach(function(x){if(x)c.appendChild(x);});c.scrollTop=0;
+  $('vorhang').hidden=false;
+  var f=c.querySelector('button,textarea,input');if(f&&!matchMedia('(pointer:coarse)').matches)f.focus();
+}
+function zu(){offen=false;gesperrt=false;$('vorhang').hidden=true;hudStand();$('welt').focus();}
+function afbChip(t){return h('span',{class:'afb s'+t.afb,text:'Stufe '+['','I','II','III'][t.afb]+' · '+AFB[t.afb]});}
+function kopfNpc(n,unter){return {bild:n.bild,titel:n.name+' · '+n.art,unter:unter||n.thema};}
+
+function npcStart(id){
+  var n=NPC[id],st=npcStand(id);
+  var teile=[h('div',{class:'rede',text:n.gruss}),
+    h('div',{class:'wahl'},
+      h('button',{class:'gross',type:'button',onclick:function(){lernen(id,-1);}},h('span',{text:'Erzähl mir etwas'}),h('small',{text:'Lernen'+(S.learned[id]?' · gelesen':'')})),
+      h('button',{class:'gross',type:'button',onclick:function(){ueben(id);}},h('span',{text:'Stell mir Aufgaben'}),h('small',{text:'Üben · '+st.done+' von '+st.n+' geschafft'})),
+      id==='asra'?h('button',{class:'gross haupt',type:'button',onclick:testStart},h('span',{text:'Ich will die Rudelprüfung ablegen'}),h('small',{text:S.test?'Test · zuletzt '+S.test.pct+' %':'Test'})):null),
+    h('div',{},h('div',{class:'balken'},h('i',{style:'width:'+Math.round(st.q*100)+'%'})),h('p',{class:'klein',text:st.badge?'Abzeichen von '+n.name+' verdient.':'Abzeichen ab 80 % der Pfoten bei '+n.name+'.'}))];
+  tafel(kopfNpc(n,n.ort+' · '+n.thema),teile);
+}
+
+function lernen(id,i){
+  var n=NPC[id],teile=[];
+  if(i<0){
+    var antwort=h('div',{class:'rede',hidden:''});
+    var weiter=h('button',{class:'b',type:'button',text:'Weiter',disabled:'',onclick:function(){lernen(id,0);}});
+    teile.push(h('p',{class:'klein',text:'Erst überlegen, dann zuhören. Hierfür gibt es keine Punkte.'}),h('p',{class:'frage',text:n.frage.q}),
+      h('div',{class:'wahl'},n.frage.o.map(function(o){return h('button',{class:'gross',type:'button',text:o,onclick:function(ev){[].forEach.call(ev.currentTarget.parentNode.children,function(b){b.classList.remove('an');});ev.currentTarget.classList.add('an');antwort.textContent=n.frage.r;antwort.hidden=false;weiter.disabled=false;}});})),
+      antwort,h('div',{class:'fuss'},h('button',{class:'b zwei',type:'button',text:'Zurück',onclick:function(){npcStart(id);}}),weiter));
+  }else{
+    var k=n.karten[i],letzte=i===n.karten.length-1;
+    if(letzte){S.learned[id]=true;save();}
+    teile.push(h('p',{class:'klein',text:'Karte '+(i+1)+' von '+n.karten.length}),h('h3',{text:k.t}),h('div',{class:'inhalt',style:'padding:0;overflow:visible',html:mitBildern(k.h)}),
+      h('div',{class:'fuss'},h('button',{class:'b zwei',type:'button',text:'Zurück',onclick:function(){lernen(id,i-1);}}),
+        letzte?h('button',{class:'b',type:'button',text:'Jetzt üben',onclick:function(){ueben(id);}}):h('button',{class:'b',type:'button',text:'Weiter',onclick:function(){lernen(id,i+1);}})));
+  }
+  tafel(kopfNpc(n),teile);
+}
+
+function ueben(id){
+  var n=NPC[id],ts=TASKS.filter(function(t){return t.npc===id;});
+  var naechste=ts.filter(function(t){return (S.best[t.id]||0)<0.99;})[0];
+  var teile=[h('p',{text:'Bei jeder Aufgabe hast du zwei Versuche. Nach dem ersten bekommst du einen Tipp.'}),
+    h('div',{class:'liste'},ts.map(function(t){var b=S.best[t.id]||0;
+      return h('button',{class:'auf'+(b>=0.99?' fertig':''),type:'button',onclick:function(){aufgabe(t.id);}},afbChip(t),h('span',{class:'t',text:t.q.length>70?t.q.slice(0,68)+'…':t.q}),h('span',{class:'p',text:Math.round(b*t.afb*10)+'/'+t.afb*10}));})),
+    h('div',{class:'fuss'},h('button',{class:'b zwei',type:'button',text:'Zurück',onclick:function(){npcStart(id);}}),
+      naechste?h('button',{class:'b',type:'button',text:'Nächste offene Aufgabe',onclick:function(){aufgabe(naechste.id);}}):h('span',{class:'klein',text:'Alles geschafft. Stark!'}))];
+  tafel(kopfNpc(n,'Üben · '+n.thema),teile);
+}
+
+/* Aufgaben-Bausteine: liefern {el,get()} */
+function baustein(t){
+  var el=h('div',{class:'wahl'}),get;
+  if(t.type==='mc'){var wahl=null;shuffle(t.o.map(function(x,i){return i;})).forEach(function(i){var b=h('button',{class:'gross',type:'button',text:t.o[i],onclick:function(){wahl=i;[].forEach.call(el.children,function(c){c.classList.remove('an');});b.classList.add('an');}});el.appendChild(b);});get=function(){return wahl;};}
+  else if(t.type==='short'){var inp=h('input',{type:'text',id:'eingabe-'+t.id,autocomplete:'off',placeholder:'Deine Antwort'});el.appendChild(inp);get=function(){return inp.value.trim()?inp.value:null;};}
+  else if(t.type==='open'){var ta=h('textarea',{id:'text-'+t.id,placeholder:'Schreibe in ganzen Sätzen.'});el.appendChild(ta);get=function(){return ta.value.trim()?ta.value:null;};}
+  else if(t.type==='sort'&&t.fig){var mal=[],sel=0,bild=h('div',{class:'fig mal',html:figSvg(t.fig)}),pal=h('div',{class:'pal'}),info=h('p',{class:'klein'});
+    var upd=function(){var n=0;for(var i=0;i<t.items.length;i++)if(mal[i]!=null)n++;info.textContent=n<t.items.length?'Noch '+(t.items.length-n)+' Stellen ohne Farbe.':'Alles angemalt. Du kannst noch umfärben oder prüfen.';};
+    t.cats.forEach(function(c,ci){var b=h('button',{type:'button',class:ci===0?'an':''},h('i',{style:'background:'+PAL[ci]}),c);b.onclick=function(){sel=ci;[].forEach.call(pal.children,function(x){x.classList.remove('an');});b.classList.add('an');};pal.appendChild(b);});
+    bild.addEventListener('click',function(e){var g=e.target.closest?e.target.closest('.rg'):null;if(!g)return;var r=+g.getAttribute('data-r');mal[r]=sel;g.style.setProperty('--c',PAL[sel]);upd();});
+    upd();el.appendChild(pal);el.appendChild(bild);el.appendChild(info);
+    get=function(){for(var i=0;i<t.items.length;i++)if(mal[i]==null)return null;return mal.slice();};}
+  else if(t.type==='sort'){var ans=[];shuffle(t.items.map(function(x,i){return i;})).forEach(function(i){var ks=h('div',{class:'ks'});t.cats.forEach(function(c,ci){var b=h('button',{type:'button',text:c,onclick:function(){ans[i]=ci;[].forEach.call(ks.children,function(x){x.classList.remove('an');});b.classList.add('an');}});ks.appendChild(b);});el.appendChild(h('div',{class:'zeile','data-i':i},h('span',{text:t.items[i][0]}),ks));});
+    get=function(){for(var i=0;i<t.items.length;i++)if(ans[i]==null)return null;return ans.slice();};}
+  else if(t.type==='order'){var ord;do{ord=shuffle(t.items.map(function(x,i){return i;}));}while(ord.every(function(v,i){return v===i;}));
+    var mal=function(){el.innerHTML='';ord.forEach(function(v,p){el.appendChild(h('div',{class:'reihe'},h('b',{text:String(p+1)}),h('span',{text:t.items[v]}),
+      h('button',{class:'pf',type:'button','aria-label':'nach oben',text:'↑',disabled:p===0?'':null,onclick:function(){var x=ord[p-1];ord[p-1]=ord[p];ord[p]=x;mal();}}),
+      h('button',{class:'pf',type:'button','aria-label':'nach unten',text:'↓',disabled:p===ord.length-1?'':null,onclick:function(){var x=ord[p+1];ord[p+1]=ord[p];ord[p]=x;mal();}})));});};
+    mal();get=function(){return ord.slice();};}
+  return {el:el,get:get};
+}
+function urteil(t,res,zeigLoesung){
+  var kl=res.score>=0.99?'ja':res.score>0?'halb':'nein';
+  var u=h('div',{class:'urteil '+kl});
+  u.appendChild(h('strong',{text:res.score>=0.99?'Richtig!':res.score>0?'Schon ein Stück geschafft.':'Noch nicht.'}));
+  if(t.type==='open'){
+    var ul=h('ul');
+    res.found.forEach(function(i){ul.appendChild(h('li',{text:'✓ '+t.c[i].l}));});
+    if(res.score<0.99||zeigLoesung)res.miss.forEach(function(i){ul.appendChild(h('li',{text:zeigLoesung?'○ '+t.c[i].l:'? '+t.c[i].h}));});
+    u.appendChild(ul);
+    if(!res.order)u.appendChild(h('p',{text:'Achte auf die Reihenfolge der Mägen.'}));
+    if(res.score<0.99&&!zeigLoesung)u.appendChild(h('p',{class:'klein',text:'Gefunden: '+res.found.length+' von '+res.need+' nötigen Punkten.'}));
+  }else if(res.score<0.99&&!zeigLoesung){
+    if(t.type==='sort')u.appendChild(h('p',{text:res.right+' von '+t.items.length+(t.fig?' Stellen':'')+' stimmen.'}));
+    if(t.type==='order')u.appendChild(h('p',{text:res.right+' von '+t.items.length+' stehen an der richtigen Stelle.'}));
+    if(t.hint)u.appendChild(h('p',{text:'Tipp: '+t.hint}));
+  }
+  if(zeigLoesung&&(res.score<0.99||t.type==='open'))u.appendChild(loesungEl(t,t.type==='open'?'So könnte eine vollständige Antwort lauten:\n':'Lösung:\n'));
+  return u;
+}
+function aufgabe(tid){
+  var t=TASK[tid],n=NPC[t.npc],bs=baustein(t),versuch=0,fb=h('div'),fuss=h('div',{class:'fuss'});
+  var ts=TASKS.filter(function(x){return x.npc===t.npc;}),nxt=ts[ts.indexOf(t)+1];
+  function weiterKnopf(){return nxt?h('button',{class:'b',type:'button',text:'Nächste Aufgabe',onclick:function(){aufgabe(nxt.id);}}):h('button',{class:'b',type:'button',text:'Zur Übersicht',onclick:function(){ueben(t.npc);}});}
+  function pruefen(){
+    var a=bs.get();if(a==null){fb.innerHTML='';fb.appendChild(h('p',{class:'klein',text:t.fig?'Male erst alle Stellen an.':t.type==='sort'?'Ordne erst alles zu.':'Gib erst eine Antwort.'}));return;}
+    versuch++;var res=grade(t,a),vorher=S.best[tid]||0;
+    var wert=versuch===1?res.score:res.score*0.8; /* zweiter Versuch zählt etwas weniger */
+    if(wert>vorher){S.best[tid]=wert;save();}
+    var fertig=res.score>=0.99||versuch>=2;
+    fb.innerHTML='';fb.appendChild(urteil(t,res,fertig));
+    var plus=Math.round((S.best[tid]||0)*t.afb*10)-Math.round(vorher*t.afb*10);
+    if(plus>0)fb.appendChild(h('p',{class:'klein',text:'+'+plus+' Pfoten'}));
+    fuss.innerHTML='';
+    fuss.appendChild(h('button',{class:'b zwei',type:'button',text:'Übersicht',onclick:function(){ueben(t.npc);}}));
+    if(fertig)fuss.appendChild(weiterKnopf());else fuss.appendChild(h('button',{class:'b',type:'button',text:'Zweiter Versuch: prüfen',onclick:pruefen}));
+    hudStand();fb.scrollIntoView({block:'nearest'});
+  }
+  fuss.appendChild(h('button',{class:'b zwei',type:'button',text:'Übersicht',onclick:function(){ueben(t.npc);}}));
+  fuss.appendChild(h('button',{class:'b',type:'button',text:'Prüfen',onclick:pruefen}));
+  tafel(kopfNpc(n,'Üben · '+n.thema),[afbChip(t),h('p',{class:'frage',text:t.q}),bildZu(t),bs.el,fb,fuss]);
+}
+
+/* ---------- Rudelprüfung ---------- */
+var GEWICHT={1:2,2:3,3:4};
+function ziehe(stufe,n){var pool=shuffle(TASKS.filter(function(t){return t.afb===stufe;})),cnt={},out=[];
+  while(out.length<n&&pool.length){pool.sort(function(a,b){return (cnt[a.npc]||0)-(cnt[b.npc]||0);});var t=pool.shift();out.push(t);cnt[t.npc]=(cnt[t.npc]||0)+1;pool=shuffle(pool);}return out;}
+function testStart(){
+  tafel({bild:'🐺',titel:'Die Rudelprüfung',unter:'Test wie in der Klassenarbeit'},[
+    h('div',{class:'rede',text:'Jetzt gilt es, Jungwolf. 13 Aufgaben aus allen Themen, ohne Tipps und mit nur einem Versuch. Am Ende siehst du, was schon sitzt und was du noch üben solltest.'}),
+    h('ul',{},h('li',{text:'5 Aufgaben Stufe I (Wissen), je 2 Punkte'}),h('li',{text:'5 Aufgaben Stufe II (Anwenden), je 3 Punkte'}),h('li',{text:'3 Aufgaben Stufe III (Knobeln), je 4 Punkte'})),
+    h('p',{class:'klein',text:'Nimm dir Zeit. Schreibe bei den offenen Aufgaben ganze Sätze, so wie in der Arbeit.'}),
+    h('div',{class:'fuss'},h('button',{class:'b zwei',type:'button',text:'Lieber noch üben',onclick:function(){npcStart('asra');}}),h('button',{class:'b',type:'button',text:'Prüfung beginnen',onclick:function(){testLauf(ziehe(1,5).concat(ziehe(2,5),ziehe(3,3)),0,[]);}}))]);
+}
+function testLauf(ts,i,erg){
+  if(i>=ts.length)return testEnde(ts,erg);
+  var t=ts[i],bs=baustein(t),fb=h('p',{class:'klein'});
+  tafel({bild:'🐺',titel:'Rudelprüfung',unter:'Aufgabe '+(i+1)+' von '+ts.length},[
+    h('div',{class:'balken'},h('i',{style:'width:'+Math.round(i/ts.length*100)+'%'})),
+    h('div',{},afbChip(t),h('span',{class:'klein',text:'  '+GEWICHT[t.afb]+' Punkte · Thema: '+NPC[t.npc].thema})),
+    h('p',{class:'frage',text:t.q}),bildZu(t),bs.el,fb,
+    h('div',{class:'fuss'},h('button',{class:'b zwei',type:'button',text:'Prüfung abbrechen',onclick:function(){zu();}}),
+      h('button',{class:'b',type:'button',text:i===ts.length-1?'Abgeben':'Antwort abgeben',onclick:function(){var a=bs.get();if(a==null&&!fb.textContent){fb.textContent='Noch keine Antwort. Tippe noch einmal auf den Knopf, wenn du die Aufgabe wirklich überspringen willst.';return;}
+        var res=a==null?{score:0,found:[],miss:(t.c||[]).map(function(x,k){return k;}),order:true,need:0}:grade(t,a);erg.push({t:t,a:a,res:res});testLauf(ts,i+1,erg);}}))],{sperre:true});
+}
+function testEnde(ts,erg){
+  var sum=0,max=0,st={1:[0,0],2:[0,0],3:[0,0]},schwach={};
+  erg.forEach(function(e){var g=GEWICHT[e.t.afb],p=Math.round(e.res.score*g*2)/2;e.p=p;sum+=p;max+=g;st[e.t.afb][0]+=p;st[e.t.afb][1]+=g;if(e.res.score<0.75)schwach[e.t.npc]=(schwach[e.t.npc]||0)+1;});
+  var pct=Math.round(sum/max*100);
+  if(!S.test||pct>=S.test.pct){S.test={pct:pct,sum:sum,max:max};}save();
+  var titel=pct>=85?'Du bist bereit, das Rudel zu führen.':pct>=65?'Du gehörst zum Rudel.':pct>=45?'Fast geschafft, Jungwolf.':'Das Rudel wartet auf dich – übe noch eine Runde.';
+  var tipps=Object.keys(schwach).sort(function(a,b){return schwach[b]-schwach[a];});
+  var teile=[h('div',{class:'fuss'},h('div',{},h('div',{class:'gross-zahl',text:String(sum).replace('.',',')+' / '+max}),h('p',{class:'klein',text:pct+' % der Punkte'})),h('h3',{text:titel})),
+    h('div',{class:'spalten'},[1,2,3].map(function(s){return h('div',{},h('b',{text:'Stufe '+['','I','II','III'][s]+' · '+AFB[s]}),h('div',{class:'balken'},h('i',{style:'width:'+Math.round(st[s][0]/st[s][1]*100)+'%'})),h('span',{class:'klein',text:String(st[s][0]).replace('.',',')+' von '+st[s][1]+' Punkten'}));})),
+    tipps.length?h('div',{class:'merke',text:'Das solltest du noch üben: '+tipps.map(function(id){return NPC[id].thema+' (bei '+NPC[id].name+')';}).join(' · ')}):h('div',{class:'merke',text:'Kein Thema mit größeren Lücken. Sehr gut!'}),
+    h('h3',{text:'Alle Aufgaben im Rückblick'})];
+  erg.forEach(function(e,i){var d=h('div',{class:'urteil '+(e.res.score>=0.99?'ja':e.res.score>0?'halb':'nein')});
+    d.appendChild(h('div',{},afbChip(e.t),h('b',{text:'  '+String(e.p).replace('.',',')+' / '+GEWICHT[e.t.afb]+' Punkte'})));
+    d.appendChild(h('p',{class:'frage',style:'font-size:1rem',text:(i+1)+'. '+e.t.q}));
+    if(typeof e.a==='string')d.appendChild(h('p',{class:'klein',text:'Deine Antwort: '+e.a}));
+    if(e.t.type==='mc'&&e.a!=null)d.appendChild(h('p',{class:'klein',text:'Deine Antwort: '+e.t.o[e.a]}));
+    if(e.t.type==='open'){var ul=h('ul');e.res.found.forEach(function(k){ul.appendChild(h('li',{text:'✓ '+e.t.c[k].l}));});e.res.miss.forEach(function(k){ul.appendChild(h('li',{text:'○ '+e.t.c[k].l}));});d.appendChild(ul);}
+    if(e.res.score<0.99||e.t.type==='open')d.appendChild(loesungEl(e.t,e.t.type==='open'?'Musterantwort: ':'Lösung:\n'));
+    teile.push(d);});
+  teile.push(h('div',{class:'fuss'},h('button',{class:'b zwei',type:'button',text:'Noch eine Prüfung',onclick:testStart}),h('button',{class:'b',type:'button',text:'Zurück in den Wald',onclick:zu})));
+  tafel({bild:'🐺',titel:'Ergebnis der Rudelprüfung',unter:'Bestes Ergebnis bisher: '+S.test.pct+' %'},teile);
+}
+
+/* ---------- Übersicht, Hilfe, Einstieg ---------- */
+function stationen(){
+  var teile=[h('p',{text:'Fünf Tiere warten im Wald auf dich. Du kannst hinlaufen oder direkt mit ihnen sprechen.'}),h('div',{class:'liste'},NPCS.map(function(n){var st=npcStand(n.id);
+    return h('div',{class:'auf'+(st.badge?' fertig':'')},h('span',{style:'font-size:1.6rem',text:n.bild}),h('span',{class:'t'},h('b',{text:n.name+' · '+n.ort}),h('br'),h('span',{class:'klein',text:n.thema+' · '+st.done+'/'+st.n+' Aufgaben'})),
+      h('button',{class:'pf',type:'button',text:'Hinlaufen',onclick:function(){if(window.__teleport)window.__teleport(n.id);zu();}}),h('button',{class:'pf',type:'button',text:'Sprechen',onclick:function(){npcStart(n.id);}}));})),
+    h('div',{class:'fuss'},h('span',{class:'klein',text:'Fakten-Knochen gefunden: '+S.bones.length+' von 10'}),h('button',{class:'b',type:'button',text:'Zur Rudelprüfung',onclick:testStart}))];
+  tafel({bild:'🧭',titel:'Stationen im Wald',unter:points()+' Pfoten · Rang: '+rang()},teile);
+}
+function hilfe(start){
+  var teile=[];
+  if(start)teile.push(h('div',{class:'rede',text:'Du bist ein junger Wolf. Bevor dich das Rudel aufnimmt, sollst du den Wald kennenlernen: Sprich mit den Tieren, lerne von ihnen und löse ihre Aufgaben. Wenn du dich sicher fühlst, wartet am Rudelfelsen die Rudelprüfung.'}));
+  teile.push(h('div',{class:'spalten'},
+    h('div',{html:'<b>Laufen</b><br><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> oder Pfeiltasten. <kbd>Shift</kbd> rennt. Am Handy: der Kreis unten links.'}),
+    h('div',{html:'<b>Umsehen</b><br>Mit der Maus oder dem Finger über den Wald ziehen.'}),
+    h('div',{html:'<b>Sprechen</b><br>Nah an ein Tier laufen, dann <kbd>E</kbd> oder den gelben Knopf drücken.'}),
+    h('div',{html:'<b>Ansicht</b><br><kbd>V</kbd> wechselt: Verfolger, Wolfsaugen, Adlerblick.'}),
+    h('div',{html:'<b>Heulen</b><br><kbd>H</kbd>. Einfach, weil du ein Wolf bist.'}),
+    h('div',{html:'<b>Fakten-Knochen</b><br>Im Wald liegen 10 Knochen. Jeder verrät dir etwas Wichtiges.'})),
+   h('table',{html:'<tr><th>Bei jedem Tier</th><th></th></tr><tr><td>Lernen</td><td>Das Tier erklärt sein Thema.</td></tr><tr><td>Üben</td><td>Aufgaben mit Tipps, zwei Versuche. Auch Bilder zum Anmalen und Beschriften.</td></tr><tr><td>Test</td><td>Rudelprüfung bei Asra: ohne Tipps, mit Auswertung.</td></tr>'}),
+   h('p',{class:'klein',text:'Stufe I = Wissen wiedergeben, Stufe II = anwenden und beschreiben, Stufe III = begründen und beurteilen. Bei offenen Antworten sucht das Spiel nach den wichtigen Fachwörtern. Es verzeiht Tippfehler, aber es ersetzt nicht den Blick einer Lehrkraft.'}),
+   h('div',{class:'fuss'},h('span',{}),h('button',{class:'b',type:'button',text:start?'Los geht’s':'Weiter',onclick:function(){S.intro=true;save();zu();zettel('Lauf geradeaus zu Leitwölfin Asra am Rudelfelsen.',7000);}})));
+  tafel({bild:'🐺',titel:start?'Willkommen auf dem Wolfspfad':'So geht’s',unter:'Biologie Klasse 5 · Haustiere und ihre wilden Verwandten'},teile);
+}
+$('k-stationen').onclick=stationen;$('k-hilfe').onclick=function(){hilfe(false);};
+
+/* ---------- Heulen ---------- */
+var ac=null;
+function heulen(){zettel('Auuuuuuuuuh!',1800);
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';
+    o.frequency.setValueAtTime(260,t);o.frequency.linearRampToValueAtTime(520,t+0.5);o.frequency.setValueAtTime(520,t+1.2);o.frequency.linearRampToValueAtTime(330,t+1.9);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.18,t+0.25);g.gain.setValueAtTime(0.18,t+1.3);g.gain.linearRampToValueAtTime(0,t+2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+2.05);}catch(e){}}
+$('k-heulen').onclick=heulen;
+
+/* ---------- Die 3D-Welt ---------- */
+var FAKTEN=[[36,26,'Ein Wolfsrevier ist in Deutschland 250 bis 350 Quadratkilometer groß.'],[-33,29,'Ein erwachsener Wolf braucht pro Tag etwa 3 kg Fleisch.'],[-38,-24,'Jungwölfe wandern manchmal über 1000 km weit, um ein eigenes Revier zu finden.'],[36,-28,'Der Dünndarm eines Rindes ist rund 50 m lang.'],[0,62,'Im Pansen leben Millionen von Bakterien. Sie zersetzen das Gras.'],[104,2,'Katzen können ihre Krallen einziehen. So schleichen sie geräuschlos.'],[-104,-6,'Hunde sind gleichwarm: Ihre Körpertemperatur liegt immer bei etwa 38 °C.'],[2,-84,'Jeder Wolf hat beim Heulen seinen eigenen Ruf.'],[-22,-104,'Eine Wölfin bekommt meist 4 bis 6 Welpen.'],[30,96,'Hund, Wolf und Katze sind Zehengänger: Sie treten nur mit den Zehen auf.']];
+var welt3d=false;
+function start3d(){
+  if(!window.THREE)return false;
+  var canvas=$('welt'),renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});}catch(e){return false;}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+  var scene=new THREE.Scene();scene.background=new THREE.Color(0xbfdcea);scene.fog=new THREE.Fog(0xbfdcea,50,190);
+  var cam=new THREE.PerspectiveCamera(68,1,0.2,600);
+  scene.add(new THREE.HemisphereLight(0xeaf6ff,0x4d6b3c,0.68));
+  var sonne=new THREE.DirectionalLight(0xfff1d0,0.42);sonne.position.set(60,120,40);scene.add(sonne);
+  var seed=20261127;function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+  var mats={};function mat(c){return mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));}
+  function box(w,hh,d,c){return new THREE.Mesh(new THREE.BoxGeometry(w,hh,d),mat(c));}
+  function at(m,x,y,z){m.position.set(x,y,z);return m;}
+
+  /* Boden, Wege, Lichtungen */
+  var boden=new THREE.Mesh(new THREE.PlaneGeometry(700,700).rotateX(-Math.PI/2),mat(0x5f8f47));scene.add(boden);
+  var HUB=[0,10];
+  NPCS.forEach(function(n){var dx=n.pos[0]-HUB[0],dz=n.pos[1]-HUB[1],len=Math.sqrt(dx*dx+dz*dz);
+    var w=new THREE.Mesh(new THREE.PlaneGeometry(3.4,len).rotateX(-Math.PI/2),mat(0xc9b58a));w.position.set(HUB[0]+dx/2,0.04,HUB[1]+dz/2);w.rotation.y=Math.atan2(dx,dz);scene.add(w);
+    var r=n.id==='berta'?22:14,l=new THREE.Mesh(new THREE.CircleGeometry(r,28).rotateX(-Math.PI/2),mat(n.id==='berta'?0x8fc25a:0x86b35a));l.position.set(n.pos[0],0.06,n.pos[1]);scene.add(l);});
+  var hubL=new THREE.Mesh(new THREE.CircleGeometry(7,20).rotateX(-Math.PI/2),mat(0xc9b58a));hubL.position.set(0,0.05,14);scene.add(hubL);
+  function wegAbstand(x,z){var best=1e9;NPCS.forEach(function(n){var ax=HUB[0],az=HUB[1],bx=n.pos[0],bz=n.pos[1],dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))),px=ax+t*dx-x,pz=az+t*dz-z;best=Math.min(best,Math.sqrt(px*px+pz*pz));});return best;}
+
+  /* Tiere aus Klötzen */
+  function tier(o){
+    var g=new THREE.Group(),legs=[],L=o.len,H=o.ht,W=o.wd,B=o.leg;
+    g.add(at(box(W,H,L,o.col),0,B+H/2,0));
+    if(o.bauch)g.add(at(box(W*0.9,H*0.35,L*0.8,o.bauch),0,B+H*0.16,0));
+    var kopf=new THREE.Group();kopf.position.set(0,B+H*(o.kopfH||0.95),L/2+o.kopf[2]*0.3);
+    kopf.add(box(o.kopf[0],o.kopf[1],o.kopf[2],o.col));
+    kopf.add(at(box(o.maul[0],o.maul[1],o.maul[2],o.maulCol||o.col),0,-o.kopf[1]*0.18,o.kopf[2]/2+o.maul[2]/2));
+    kopf.add(at(box(o.maul[0]*0.45,o.maul[1]*0.4,0.08,0x1c1c1c),0,-o.kopf[1]*0.05,o.kopf[2]/2+o.maul[2]+0.03));
+    [-1,1].forEach(function(s){kopf.add(at(box(0.09,0.11,0.05,0x15150f),s*o.kopf[0]*0.27,o.kopf[1]*0.14,o.kopf[2]/2+0.02));
+      var ohr;if(o.ohr==='spitz'){ohr=new THREE.Mesh(new THREE.ConeGeometry(o.kopf[0]*0.2,o.kopf[1]*0.6,4),mat(o.ohrCol||o.col));ohr.position.set(s*o.kopf[0]*0.32,o.kopf[1]*0.72,-o.kopf[2]*0.15);}
+      else if(o.ohr==='haenge'){ohr=box(0.1,o.kopf[1]*0.75,o.kopf[2]*0.5,o.ohrCol||o.col);ohr.position.set(s*(o.kopf[0]/2+0.05),o.kopf[1]*0.1,-o.kopf[2]*0.1);}
+      else{ohr=box(o.kopf[0]*0.45,0.12,0.22,o.ohrCol||o.col);ohr.position.set(s*(o.kopf[0]*0.7),o.kopf[1]*0.25,-o.kopf[2]*0.2);}
+      kopf.add(ohr);
+      if(o.horn){var hn=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.55,6),mat(0xe9e2cf));hn.position.set(s*o.kopf[0]*0.42,o.kopf[1]*0.72,-o.kopf[2]*0.1);hn.rotation.z=-s*0.5;kopf.add(hn);}});
+    g.add(kopf);
+    [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(function(p){var b=new THREE.Group();b.position.set(p[0]*W*0.34,B,p[1]*L*0.36);b.add(at(box(o.lw,B,o.lw,o.beinCol||o.col),0,-B/2,0));g.add(b);legs.push(b);});
+    var sw=new THREE.Group();sw.position.set(0,B+H*0.8,-L/2);sw.add(at(box(o.sw[0],o.sw[1],o.sw[2],o.swCol||o.col),0,o.swUp?o.sw[1]/2:-o.sw[1]*0.1,-o.sw[2]/2));sw.rotation.x=o.swRot||0;g.add(sw);
+    (o.flecken||[]).forEach(function(f){g.add(at(box(f[3],f[4],f[5],f[6]),f[0],B+H*f[1],f[2]));});
+    var sch=new THREE.Mesh(new THREE.CircleGeometry(Math.max(W,L*0.55),16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1a2a16,transparent:true,opacity:0.28}));sch.position.y=0.09;g.add(sch);
+    g.userData={legs:legs,kopf:kopf,sw:sw};return g;
+  }
+  var WOLF={len:1.9,ht:0.75,wd:0.7,leg:0.75,lw:0.2,col:0x8d9199,bauch:0xd9dcd6,kopf:[0.62,0.58,0.6],maul:[0.34,0.26,0.46],maulCol:0xd9dcd6,ohr:'spitz',ohrCol:0x5d6168,sw:[0.24,0.24,1.0],swRot:-0.5};
+  var ich=tier(WOLF);scene.add(ich);
+  var figuren={};
+  function stelle(id,g,y){var n=NPC[id];g.position.set(n.pos[0],y||0,n.pos[1]);scene.add(g);figuren[id]=g;}
+  var asra=tier({len:2.1,ht:0.82,wd:0.76,leg:0.8,lw:0.22,col:0xe6e7e2,bauch:0xffffff,kopf:[0.66,0.62,0.62],maul:[0.36,0.28,0.48],ohr:'spitz',ohrCol:0x9a9c98,sw:[0.26,0.26,1.1],swRot:-0.4});
+  stelle('asra',asra,1.2);
+  stelle('bruno',tier({len:1.6,ht:0.72,wd:0.68,leg:0.6,lw:0.2,col:0xa9713f,bauch:0xe8d2b0,kopf:[0.6,0.56,0.56],maul:[0.36,0.28,0.4],maulCol:0xe8d2b0,ohr:'haenge',ohrCol:0x6e4424,sw:[0.16,0.7,0.16],swUp:true,swRot:-0.5}));
+  stelle('mia',tier({len:0.95,ht:0.4,wd:0.36,leg:0.34,lw:0.11,col:0xd98a3a,bauch:0xf6e3c8,kopf:[0.42,0.38,0.36],maul:[0.2,0.14,0.12],maulCol:0xf6e3c8,ohr:'spitz',sw:[0.1,0.75,0.1],swUp:true,swRot:-0.25,kopfH:1.05}),1.5);
+  stelle('berta',tier({len:2.7,ht:1.25,wd:1.15,leg:1.0,lw:0.28,col:0xf1efe9,kopf:[0.8,0.8,0.75],maul:[0.62,0.46,0.5],maulCol:0xe7b7a5,ohr:'seite',horn:true,sw:[0.1,1.3,0.1],swRot:0.15,kopfH:0.8,beinCol:0xf1efe9,
+    flecken:[[0.3,0.7,0.5,0.62,0.7,0.9,0x26221f],[-0.35,0.45,-0.6,0.5,0.9,0.8,0x26221f],[0.2,0.3,-1.0,0.8,0.5,0.6,0x26221f],[0,-0.05,-0.6,0.5,0.25,0.5,0xe7a9a0]]}));
+  /* Uhu */
+  var uhu=new THREE.Group();(function(){var k=new THREE.Mesh(new THREE.SphereGeometry(0.62,12,10),mat(0x8a6a45));k.scale.set(1,1.25,0.95);k.position.y=0.8;uhu.add(k);
+    var b=new THREE.Mesh(new THREE.SphereGeometry(0.42,10,8),mat(0xd9c3a0));b.scale.set(1,1.3,0.6);b.position.set(0,0.7,0.36);uhu.add(b);
+    var kp=new THREE.Mesh(new THREE.SphereGeometry(0.5,12,10),mat(0x8a6a45));kp.position.y=1.72;uhu.add(kp);
+    [-1,1].forEach(function(s){var a=new THREE.Mesh(new THREE.SphereGeometry(0.17,10,8),mat(0xf2b33d));a.position.set(s*0.2,1.78,0.4);uhu.add(a);var p=new THREE.Mesh(new THREE.SphereGeometry(0.08,8,6),mat(0x111111));p.position.set(s*0.2,1.78,0.54);uhu.add(p);
+      var o=new THREE.Mesh(new THREE.ConeGeometry(0.11,0.4,4),mat(0x5c452c));o.position.set(s*0.3,2.22,0);o.rotation.z=-s*0.3;uhu.add(o);
+      var f=box(0.16,0.95,0.6,0x6e5236);f.position.set(s*0.62,0.85,0);uhu.add(f);});
+    var sn=new THREE.Mesh(new THREE.ConeGeometry(0.08,0.2,4),mat(0x3b2d1c));sn.rotation.x=Math.PI;sn.position.set(0,1.62,0.5);uhu.add(sn);
+    uhu.userData={legs:[]};})();
+  stelle('uhu',uhu,2.6);
+
+  /* Kulissen an den Stationen */
+  function fels(x,y,z,s,c){var m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mat(c||0x8a8f8c));m.position.set(x,y,z);m.rotation.set(rnd()*3,rnd()*3,rnd()*3);scene.add(m);return m;}
+  (function(){var p=NPC.asra.pos;var pl=new THREE.Mesh(new THREE.CylinderGeometry(3,3.6,1.2,7),mat(0x8a8f8c));pl.position.set(p[0],0.6,p[1]);scene.add(pl);
+    fels(p[0]-4.5,1.2,p[1]-2,2.2);fels(p[0]+4.4,1,p[1]-2.6,1.9,0x7c817e);fels(p[0]-1,2,p[1]-5,3,0x767b78);fels(p[0]+2.5,0.5,p[1]+3.5,0.9);})();
+  (function(){var p=NPC.bruno.pos,x=p[0]+7,z=p[1]+5;scene.add(at(box(8,4,6,0xd9c9a3),x,2,z));var d=new THREE.Mesh(new THREE.ConeGeometry(6.2,3,4),mat(0x9c4b32));d.rotation.y=Math.PI/4;d.scale.set(1,1,0.78);d.position.set(x,5.5,z);scene.add(d);
+    scene.add(at(box(1.2,2.2,0.2,0x5a4332),x-1.5,1.1,z-3.05));scene.add(at(box(1.4,1.2,0.2,0x9fc4d6),x+2,2.4,z-3.05));
+    scene.add(at(box(1.6,1.2,1.8,0x8a5a36),p[0]-4,0.6,p[1]+3));var dd=new THREE.Mesh(new THREE.ConeGeometry(1.5,0.9,4),mat(0x9c4b32));dd.rotation.y=Math.PI/4;dd.position.set(p[0]-4,1.65,p[1]+3);scene.add(dd);
+    for(var i=0;i<9;i++){scene.add(at(box(0.25,1.3,0.25,0x7a5a3c),p[0]-10+i*2.5,0.65,p[1]+11));}scene.add(at(box(20.5,0.16,0.14,0x7a5a3c),p[0],1.0,p[1]+11));scene.add(at(box(20.5,0.16,0.14,0x7a5a3c),p[0],0.55,p[1]+11));})();
+  (function(){var p=NPC.mia.pos;for(var r=0;r<3;r++)for(var i=0;i<4-r;i++){var s=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,3.4,8),mat(r%2?0x8a6540:0x7a5636));s.rotation.x=Math.PI/2;s.position.set(p[0]-1.5+i+r*0.5,0.5+r*0.5*1.75*0.57+r*0.36,p[1]);scene.add(s);}
+    var st=new THREE.Mesh(new THREE.CylinderGeometry(1,1.2,1,9),mat(0x6b4c30));st.position.set(p[0]+4.5,0.5,p[1]+2);scene.add(st);})();
+  (function(){var p=NPC.berta.pos,R=21;for(var i=0;i<34;i++){var a=i/34*Math.PI*2;if(Math.abs(a-Math.atan2(HUB[0]-p[0],HUB[1]-p[1]))<0.2||Math.abs(a-Math.atan2(HUB[0]-p[0],HUB[1]-p[1])-Math.PI*2)<0.2)continue;scene.add(at(box(0.3,1.5,0.3,0x7a5a3c),p[0]+Math.sin(a)*R,0.75,p[1]+Math.cos(a)*R));}
+    var tr=box(3,0.8,1.1,0x6b4c30);tr.position.set(p[0]+6,0.4,p[1]-5);scene.add(tr);scene.add(at(box(2.7,0.1,0.8,0x6fb6d6),p[0]+6,0.82,p[1]-5));})();
+  (function(){var p=NPC.uhu.pos;var s=new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.3,2.6,9),mat(0x5a4332));s.position.set(p[0],1.3,p[1]);scene.add(s);
+    var b=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.7,13,9),mat(0x4d3a2a));b.position.set(p[0]-5,6.5,p[1]-4);scene.add(b);
+    var a1=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.5,6,6),mat(0x4d3a2a));a1.position.set(p[0]-2.6,9.5,p[1]-4);a1.rotation.z=-1.1;scene.add(a1);
+    var a2=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.45,5,6),mat(0x4d3a2a));a2.position.set(p[0]-7,11,p[1]-3);a2.rotation.z=0.9;scene.add(a2);})();
+
+  /* Bäume und Büsche */
+  var baeume=[];
+  (function(){var liste=[],tries=0;
+    while(liste.length<520&&tries<6000){tries++;var x=(rnd()*2-1)*172,z=(rnd()*2-1)*172,okk=true;
+      if(Math.abs(x)<146&&Math.abs(z)<146){NPCS.forEach(function(n){var r=n.id==='berta'?25:17,dx=x-n.pos[0],dz=z-n.pos[1];if(dx*dx+dz*dz<r*r)okk=false;});
+        if(wegAbstand(x,z)<4.2)okk=false;if(x*x+(z-16)*(z-16)<110)okk=false;
+        FAKTEN.forEach(function(f){var dx=x-f[0],dz=z-f[1];if(dx*dx+dz*dz<12)okk=false;});}
+      else if(rnd()<0.2)okk=true;
+      if(okk)liste.push([x,z,0.75+rnd()*0.7,rnd()<0.72]);}
+    var stamm=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3,0.45,3,6),mat(0x5a4332),liste.length);
+    var nadel=new THREE.InstancedMesh(new THREE.ConeGeometry(2.3,7.5,7),new THREE.MeshLambertMaterial({color:0xffffff}),liste.length);
+    var laub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.7,0),new THREE.MeshLambertMaterial({color:0xffffff}),liste.length);
+    var d=new THREE.Object3D(),c=new THREE.Color(),ni=0,li=0;
+    liste.forEach(function(t,i){d.position.set(t[0],1.5*t[2],t[1]);d.scale.set(t[2],t[2],t[2]);d.rotation.set(0,rnd()*6,0);d.updateMatrix();stamm.setMatrixAt(i,d.matrix);
+      if(t[3]){d.position.y=6*t[2];d.updateMatrix();nadel.setMatrixAt(ni,d.matrix);c.setHSL(0.36+rnd()*0.05,0.42,0.2+rnd()*0.09);nadel.setColorAt(ni,c);ni++;}
+      else{d.position.y=5.1*t[2];d.updateMatrix();laub.setMatrixAt(li,d.matrix);c.setHSL(0.24+rnd()*0.08,0.5,0.32+rnd()*0.1);laub.setColorAt(li,c);li++;}
+      baeume.push([t[0],t[1],0.75*t[2]]);});
+    nadel.count=ni;laub.count=li;scene.add(stamm,nadel,laub);
+    var busch=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xffffff}),260);
+    for(var i=0;i<260;i++){var x=(rnd()*2-1)*150,z=(rnd()*2-1)*150,s=0.5+rnd()*0.9;if(wegAbstand(x,z)<2.6){x+=6;}d.position.set(x,s*0.5,z);d.scale.set(s*1.3,s*0.8,s*1.3);d.rotation.set(0,rnd()*6,0);d.updateMatrix();busch.setMatrixAt(i,d.matrix);c.setHSL(0.27+rnd()*0.07,0.45,0.3+rnd()*0.12);busch.setColorAt(i,c);}
+    scene.add(busch);
+    for(var j=0;j<26;j++){var fx=(rnd()*2-1)*140,fz=(rnd()*2-1)*140;if(wegAbstand(fx,fz)>5)fels(fx,0.3,fz,0.6+rnd()*0.9,0x8f948f);}
+  })();
+
+  /* Namensschilder und Wegweiser */
+  var schilder={},zeiger={};
+  function schildTextur(n){var c=document.createElement('canvas');c.width=512;c.height=128;var x=c.getContext('2d');var st=npcStand(n.id);
+    x.fillStyle=st.badge?'#2e8b57':'#1d4636';var r=40;x.beginPath();x.moveTo(r,8);x.arcTo(504,8,504,120,r);x.arcTo(504,120,8,120,r);x.arcTo(8,120,8,8,r);x.arcTo(8,8,504,8,r);x.fill();
+    x.fillStyle='#f7f9f1';x.font='700 58px "Baloo 2","Trebuchet MS",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n.name+(st.badge?' ✓':''),256,68);
+    var t=new THREE.CanvasTexture(c);return t;}
+  NPCS.forEach(function(n){var g=figuren[n.id],hoch=n.id==='berta'?4.3:n.id==='uhu'?6.2:n.id==='mia'?3.6:n.id==='asra'?4.3:3.4;
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:schildTextur(n),depthWrite:false}));sp.scale.set(n.name.length>8?7:5,n.name.length>8?1.75:1.25,1);sp.position.set(n.pos[0],hoch,n.pos[1]);scene.add(sp);schilder[n.id]=sp;
+    var z=new THREE.Mesh(new THREE.OctahedronGeometry(0.55,0),new THREE.MeshBasicMaterial({color:0xf2b33d}));z.position.set(n.pos[0],hoch+1.6,n.pos[1]);scene.add(z);zeiger[n.id]=z;
+    var saeule=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,60,8,1,true),new THREE.MeshBasicMaterial({color:0xf2b33d,transparent:true,opacity:0.16,depthWrite:false}));saeule.position.set(n.pos[0],hoch+32,n.pos[1]);scene.add(saeule);});
+  window.__labels=function(){NPCS.forEach(function(n){var old=schilder[n.id].material.map;schilder[n.id].material.map=schildTextur(n);old.dispose();zeiger[n.id].material.color.set(npcStand(n.id).badge?0x2e8b57:0xf2b33d);});};
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){window.__labels();});
+
+  /* Fakten-Knochen */
+  var knochen=[];
+  FAKTEN.forEach(function(f,i){var g=new THREE.Group(),m=mat(0xfff8e6);var s=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,1,8),m);s.rotation.z=Math.PI/2;g.add(s);
+    [[-0.5,0.14],[-0.5,-0.14],[0.5,0.14],[0.5,-0.14]].forEach(function(p){var k=new THREE.Mesh(new THREE.SphereGeometry(0.2,8,6),m);k.position.set(p[0],p[1],0);g.add(k);});
+    var ring=new THREE.Mesh(new THREE.CircleGeometry(1.1,18).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xf2b33d,transparent:true,opacity:0.45}));ring.position.y=-0.9;g.add(ring);
+    g.position.set(f[0],1.05,f[1]);g.visible=S.bones.indexOf(i)<0;scene.add(g);knochen.push(g);});
+
+  /* Steuerung */
+  var P={x:0,z:30,yaw:Math.PI},keys={},joy={x:0,y:0},view=0,VIEWS=['Verfolger','Wolfsaugen','Adlerblick'],laufT=0;
+  window.__teleport=function(id){var n=NPC[id],dx=HUB[0]-n.pos[0],dz=HUB[1]-n.pos[1],l=Math.sqrt(dx*dx+dz*dz);P.x=n.pos[0]+dx/l*8;P.z=n.pos[1]+dz/l*8;P.yaw=Math.atan2(-dx,-dz);};
+  function setView(v){view=v%3;$('k-ansicht').textContent='Ansicht: '+VIEWS[view];ich.visible=view!==1;scene.fog.near=view===2?140:50;scene.fog.far=view===2?420:190;}
+  $('k-ansicht').onclick=function(){setView(view+1);};
+  addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&offen&&!gesperrt){zu();return;}
+    if(offen||/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||''))return;
+    var k=e.key.toLowerCase();keys[k]=true;
+    if(k==='v')setView(view+1);if(k==='h')heulen();
+    if(k==='e'||k===' '||k==='enter'){if(nah){e.preventDefault();npcStart(nah);}}
+    if(k.indexOf('arrow')===0||k===' ')e.preventDefault();});
+  addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+  addEventListener('blur',function(){keys={};});
+  var zieh=null;
+  canvas.addEventListener('pointerdown',function(e){zieh={id:e.pointerId,x:e.clientX};try{canvas.setPointerCapture(e.pointerId);}catch(_){}});
+  canvas.addEventListener('pointermove',function(e){if(zieh&&zieh.id===e.pointerId){P.yaw-=(e.clientX-zieh.x)*0.006;zieh.x=e.clientX;}});
+  ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){zieh=null;});});
+  var kn=$('knueppel'),knI=kn.firstElementChild,knP=null;
+  if(matchMedia('(pointer:coarse)').matches)kn.hidden=false;
+  function knSet(e){var r=kn.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width/2),y=(e.clientY-r.top-r.height/2)/(r.height/2),l=Math.sqrt(x*x+y*y);if(l>1){x/=l;y/=l;}joy.x=x;joy.y=-y;knI.style.transform='translate('+x*35+'px,'+y*35+'px)';}
+  kn.addEventListener('pointerdown',function(e){knP=e.pointerId;try{kn.setPointerCapture(knP);}catch(_){}knSet(e);e.preventDefault();});
+  kn.addEventListener('pointermove',function(e){if(knP===e.pointerId)knSet(e);});
+  ['pointerup','pointercancel'].forEach(function(ev){kn.addEventListener(ev,function(){knP=null;joy.x=joy.y=0;knI.style.transform='';});});
+  var nah=null,ansp=$('ansprechen');ansp.onclick=function(){if(nah)npcStart(nah);};
+
+  /* Karte */
+  var karte=$('karte'),kx=karte.getContext('2d');
+  function malKarte(){var s=248,m=function(v){return (v+150)/300*s;};kx.clearRect(0,0,s,s);kx.strokeStyle='rgba(201,181,138,.9)';kx.lineWidth=5;kx.lineCap='round';
+    NPCS.forEach(function(n){kx.beginPath();kx.moveTo(m(HUB[0]),m(HUB[1]));kx.lineTo(m(n.pos[0]),m(n.pos[1]));kx.stroke();});
+    NPCS.forEach(function(n){kx.fillStyle=npcStand(n.id).badge?'#7fd49b':'#f2b33d';kx.beginPath();kx.arc(m(n.pos[0]),m(n.pos[1]),13,0,7);kx.fill();kx.fillStyle='#18301f';kx.font='800 17px Nunito,sans-serif';kx.textAlign='center';kx.textBaseline='middle';kx.fillText(n.name[0]==='P'?'U':n.name[0],m(n.pos[0]),m(n.pos[1])+1);});
+    knochen.forEach(function(g){if(g.visible){kx.fillStyle='#fff8e6';kx.fillRect(m(g.position.x)-3,m(g.position.z)-3,6,6);}});
+    kx.save();kx.translate(m(P.x),m(P.z));kx.rotate(-P.yaw+Math.PI);kx.fillStyle='#fff';kx.strokeStyle='#18301f';kx.lineWidth=2;kx.beginPath();kx.moveTo(0,-13);kx.lineTo(9,10);kx.lineTo(0,5);kx.lineTo(-9,10);kx.closePath();kx.fill();kx.stroke();kx.restore();}
+
+  function groesse(){var w=canvas.clientWidth,hh=canvas.clientHeight;if(!w||!hh)return;renderer.setSize(w,hh,false);cam.aspect=w/hh;cam.updateProjectionMatrix();}
+  if(window.ResizeObserver)new ResizeObserver(groesse).observe(canvas);addEventListener('resize',groesse);groesse();
+
+  var ruhig=matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now(),zeit=0,kt=0;
+  function tick(now){
+    var dt=Math.min(0.05,(now-last)/1000);last=now;zeit+=dt;
+    var vor=0,dreh=0;
+    if(!offen){vor=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+joy.y;dreh=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0)-joy.x;}
+    vor=Math.max(-1,Math.min(1,vor));dreh=Math.max(-1,Math.min(1,dreh));
+    if(Math.abs(vor)<0.15)vor=0;
+    P.yaw+=dreh*2.3*dt;
+    var tempo=(keys.shift?15:9)*(vor<0?0.5:1)*vor,fx=Math.sin(P.yaw),fz=Math.cos(P.yaw);
+    P.x+=fx*tempo*dt;P.z+=fz*tempo*dt;
+    P.x=Math.max(-142,Math.min(142,P.x));P.z=Math.max(-142,Math.min(142,P.z));
+    for(var i=0;i<baeume.length;i++){var b=baeume[i],dx=P.x-b[0],dz=P.z-b[1],r=b[2]+0.5,d2=dx*dx+dz*dz;if(d2<r*r&&d2>0.0001){var d=Math.sqrt(d2);P.x=b[0]+dx/d*r;P.z=b[1]+dz/d*r;}}
+    NPCS.forEach(function(n){var dx=P.x-n.pos[0],dz=P.z-n.pos[1],r=n.id==='berta'?3:n.id==='asra'?4.2:2.4,d2=dx*dx+dz*dz;if(d2<r*r&&d2>0.0001){var d=Math.sqrt(d2);P.x=n.pos[0]+dx/d*r;P.z=n.pos[1]+dz/d*r;}});
+    ich.position.set(P.x,0,P.z);ich.rotation.y=P.yaw;
+    if(tempo!==0)laufT+=dt*(keys.shift?16:11);
+    var amp=tempo!==0?0.6:0;ich.userData.legs.forEach(function(l,i){l.rotation.x=Math.sin(laufT+(i===0||i===3?0:Math.PI))*amp;});
+    ich.userData.sw.rotation.y=Math.sin(zeit*5)*0.25;
+    /* Kamera */
+    if(view===0){cam.up.set(0,1,0);cam.position.set(P.x-fx*7.5,4.2,P.z-fz*7.5);cam.lookAt(P.x+fx*3,1.6,P.z+fz*3);}
+    else if(view===1){cam.up.set(0,1,0);var wipp=ruhig?0:Math.abs(Math.sin(laufT))*0.07*(tempo?1:0);cam.position.set(P.x+fx*1.1,1.65+wipp,P.z+fz*1.1);cam.lookAt(P.x+fx*8,1.6,P.z+fz*8);}
+    else{cam.up.set(0,0,-1);cam.position.set(P.x,78,P.z);cam.lookAt(P.x,0,P.z);}
+    /* Tiere */
+    nah=null;var best=1e9;
+    NPCS.forEach(function(n){var g=figuren[n.id],dx=P.x-n.pos[0],dz=P.z-n.pos[1],d2=dx*dx+dz*dz;
+      if(d2<400){var ziel=Math.atan2(dx,dz),diff=ziel-g.rotation.y;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;g.rotation.y+=diff*Math.min(1,dt*3);}
+      if(g.userData.sw)g.userData.sw.rotation.y=Math.sin(zeit*3+n.pos[0])*0.3;
+      if(!ruhig)zeiger[n.id].position.y+=Math.sin(zeit*2.2+n.pos[0])*0.004;zeiger[n.id].rotation.y=zeit;
+      if(d2<110&&d2<best){best=d2;nah=n.id;}});
+    if(nah&&!offen){ansp.hidden=false;ansp.textContent='Mit '+NPC[nah].name+' sprechen'+(kn.hidden?' (E)':'');}else ansp.hidden=true;
+    knochen.forEach(function(g,i){if(!g.visible)return;g.rotation.y=zeit*1.5;var dx=P.x-g.position.x,dz=P.z-g.position.z;if(dx*dx+dz*dz<4){g.visible=false;S.bones.push(i);save();hudStand();zettel('Fakten-Knochen '+S.bones.length+'/10: '+FAKTEN[i][2],9000);}});
+    kt+=dt;if(kt>0.12){kt=0;malKarte();}
+    renderer.render(scene,cam);requestAnimationFrame(tick);
+  }
+  setView(0);requestAnimationFrame(tick);
+  return true;
+}
+try{welt3d=start3d();}catch(e){welt3d=false;if(window.console)console.error(e);}
+if(!welt3d){$('welt').hidden=true;$('karte').hidden=true;$('k-ansicht').hidden=true;zettel('Der 3D-Wald lässt sich auf diesem Gerät nicht anzeigen. Über „Stationen“ erreichst du trotzdem alle Tiere und Aufgaben.',12000);}
+hudStand();
+if(!S.intro)hilfe(true);
+})();
+</script>
+
+</body>
+</html>
